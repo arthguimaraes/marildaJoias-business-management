@@ -5,7 +5,7 @@ name: Banco de desenvolvimento
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['supabase/migrations/**', '.github/workflows/banco-dev.yml']
+    paths: ['supabase/migrations/**', 'supabase/dados-dev/**', '.github/workflows/banco-dev.yml']
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +35,10 @@ jobs:
         run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
       - name: Aplicar migrações
         run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Dados de teste (só desenvolvimento; não duplica)
+        run: |
+          set -o pipefail
+          for f in supabase/dados-dev/*.sql; do supabase db query --remote --yes -f "$f" -o csv; done
       - name: Conferir estrutura (RLS, anon, integridade)
         run: |
           cat > /tmp/conferir.sql <<'SQL'
