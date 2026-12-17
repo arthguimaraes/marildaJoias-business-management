@@ -61,6 +61,8 @@ export function Ajustes() {
           <Link to="/ajustes/diagnostico" className="inline-flex min-h-13 items-center gap-3 self-start rounded-canto border-2 border-marca px-5 font-semibold text-marca no-underline hover:bg-marca-suave">
             <Icone nome="diagnostico" /> Abrir diagnóstico
           </Link>
+          <Link to="/importar/produtos" className="botao-link" data-tour="ajustes-importar-produtos">Trazer produtos de uma planilha</Link>
+          <Link to="/importar/clientes" className="botao-link" data-tour="ajustes-importar-clientes">Trazer clientes de uma planilha</Link>
         </section>
       )}
 
