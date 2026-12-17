@@ -18,7 +18,44 @@ interface Cliente {
 
 export interface Resposta { status: number; corpo: unknown }
 
+type DecisaoImportacao = 'pendente' | 'criar' | 'atualizar' | 'somar_estoque' | 'ignorar';
+
+interface LinhaImportacaoSim {
+  numero: number;
+  original: Record<string, string>;
+  dados: Record<string, string | number | boolean | null>;
+  problemas: { campo: string; mensagem: string }[];
+  decisao: DecisaoImportacao;
+  repetido: 'certo' | 'provavel' | 'possivel' | null;
+  repetido_linha: number | null;
+  registro_existente_id: string | null;
+  registro_criado_id: string | null;
+  resultado: Record<string, unknown> | null;
+}
+
+interface ImportacaoSim {
+  id: string;
+  tipo: 'produtos' | 'clientes';
+  nome_arquivo: string;
+  status: 'em_revisao' | 'concluida' | 'desfeita' | 'descartada';
+  criado_por: string;
+  criado_em: string;
+  concluida_em: string | null;
+  desfeita_em: string | null;
+  linhas: LinhaImportacaoSim[];
+}
+
 const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const camposProduto = (p: Produto) => ({
+  nome: p.nome, categoria_id: p.categoria_id, preco_venda: p.preco_venda, preco_custo: p.preco_custo,
+  estoque_minimo: p.estoque_minimo, codigo: p.codigo, tamanho: p.tamanho, material: p.material,
+  descricao: p.descricao, observacoes: p.observacoes,
+});
+const camposCliente = (c: Cliente) => ({
+  nome: c.nome, telefone: c.telefone, whatsapp: c.whatsapp, email: c.email,
+  aniversario_dia: c.aniversario_dia, aniversario_mes: c.aniversario_mes, aniversario_ano: c.aniversario_ano,
+  endereco: c.endereco, observacoes: c.observacoes,
+});
 const casa = (alvo: string, texto: string | null) => !texto || normalizar(texto).split(/\s+/).filter(Boolean).every((w) => normalizar(alvo).includes(w));
 const erro = (codigo: string, detalhe?: unknown): Resposta => ({ status: 400, corpo: { code: 'P0001', message: codigo, details: detalhe === undefined ? null : JSON.stringify(detalhe) } });
 const ok = (corpo: unknown): Resposta => ({ status: 200, corpo });
@@ -53,8 +90,10 @@ export class CatalogoSimulado {
   /** Crédito por cliente (id → centavos). */
   creditos = new Map<string, number>();
   vendas: Record<string, unknown>[] = [];
+  importacoes: ImportacaoSim[] = [];
   private numeroVenda = 1;
   private seq = 1001;
+  private seqImportacao = 0;
   private chaves = new Map<string, unknown>();
 
   private idem(chave: string | undefined, f: () => Resposta): Resposta {
@@ -378,8 +417,376 @@ export class CatalogoSimulado {
         }
         return erro('NAO_ENCONTRADO');
       });
+      case 'importacao_em_revisao': {
+        const imp = this.importacoes.find((i) => i.status === 'em_revisao');
+        if (!imp) return ok(null);
+        return ok({
+          id: imp.id, tipo: imp.tipo, nome_arquivo: imp.nome_arquivo, status: imp.status, criado_por: imp.criado_por,
+          criado_em: imp.criado_em, concluida_em: imp.concluida_em, desfeita_em: imp.desfeita_em,
+          linhas: imp.linhas.length,
+          com_problema: imp.linhas.filter((l) => l.problemas.length > 0).length,
+          pendentes: imp.linhas.filter((l) => l.decisao === 'pendente').length,
+        });
+      }
+      case 'iniciar_importacao': return this.idem(chave, () => {
+        const tipo = s('p_tipo');
+        if (tipo !== 'produtos' && tipo !== 'clientes') return erro('TIPO_INVALIDO');
+        if (this.importacoes.some((i) => i.status === 'em_revisao')) return erro('IMPORTACAO_EM_ANDAMENTO');
+        const imp: ImportacaoSim = {
+          id: `imp${String(++this.seqImportacao)}`, tipo, nome_arquivo: s('p_nome_arquivo')?.trim() || 'planilha',
+          status: 'em_revisao', criado_por: 'u1', criado_em: new Date().toISOString(), concluida_em: null, desfeita_em: null, linhas: [],
+        };
+        this.importacoes.push(imp);
+        return ok({ id: imp.id });
+      });
+      case 'salvar_linhas_importacao': return this.idem(chave, () => {
+        const imp = this.importacaoSim(s('p_importacao') ?? '');
+        if (!imp) return erro('NAO_ENCONTRADO');
+        if (imp.status !== 'em_revisao') return erro('IMPORTACAO_FECHADA');
+        const lista = a.p_linhas;
+        if (!Array.isArray(lista) || lista.length === 0) return erro('LINHAS_INVALIDAS');
+        if (lista.length > 200) return erro('BLOCO_GRANDE');
+        for (const item of lista as Record<string, unknown>[]) {
+          const numero = Number(item.numero);
+          if (!Number.isInteger(numero) || numero < 1 || typeof item.dados !== 'object' || item.dados === null) return erro('LINHAS_INVALIDAS');
+          const decisao = item.decisao;
+          if (decisao !== undefined && (typeof decisao !== 'string' || !['pendente', 'criar', 'atualizar', 'somar_estoque', 'ignorar'].includes(decisao))) return erro('LINHAS_INVALIDAS');
+          const dados = item.dados as LinhaImportacaoSim['dados'];
+          const problemas = Array.isArray(item.problemas) ? (item.problemas as LinhaImportacaoSim['problemas']) : [];
+          const atual = imp.linhas.find((l) => l.numero === numero);
+          const novaDecisao: DecisaoImportacao = decisao === undefined ? (atual?.decisao ?? 'pendente') : (decisao as DecisaoImportacao);
+          if (atual) {
+            atual.original = (item.original ?? {}) as Record<string, string>;
+            atual.dados = dados;
+            atual.problemas = problemas;
+            atual.decisao = novaDecisao;
+          } else {
+            imp.linhas.push({
+              numero, original: (item.original ?? {}) as Record<string, string>, dados, problemas, decisao: novaDecisao,
+              repetido: null, repetido_linha: null, registro_existente_id: null, registro_criado_id: null, resultado: null,
+            });
+          }
+        }
+        if (imp.linhas.length > 2000) return erro('LIMITE_LINHAS');
+        return ok({ total: imp.linhas.length });
+      });
+      case 'analisar_repetidos': return this.idem(chave, () => {
+        const imp = this.importacaoSim(s('p_importacao') ?? '');
+        if (!imp) return erro('NAO_ENCONTRADO');
+        if (imp.status !== 'em_revisao') return erro('IMPORTACAO_FECHADA');
+        return this.analisarRepetidosSimulado(imp);
+      });
+      case 'decidir_linhas_importacao': return this.idem(chave, () => {
+        const imp = this.importacaoSim(s('p_importacao') ?? '');
+        if (!imp) return erro('NAO_ENCONTRADO');
+        if (imp.status !== 'em_revisao') return erro('IMPORTACAO_FECHADA');
+        const decisao = a.p_decisao;
+        if (typeof decisao !== 'string' || !['criar', 'atualizar', 'somar_estoque', 'ignorar'].includes(decisao)
+          || (imp.tipo === 'clientes' && decisao === 'somar_estoque')) return erro('DECISAO_INVALIDA');
+        const numeros = (a.p_numeros as number[] | undefined) ?? [];
+        const alvos = imp.linhas.filter((l) => numeros.includes(l.numero));
+        if ((decisao === 'atualizar' || decisao === 'somar_estoque') && alvos.some((l) => l.registro_existente_id === null)) {
+          return erro('DECISAO_INVALIDA');
+        }
+        for (const l of alvos) l.decisao = decisao as DecisaoImportacao;
+        return ok({ alteradas: alvos.length });
+      });
+      case 'concluir_importacao': return this.idem(chave, () => this.concluirImportacaoSimulada(s('p_importacao') ?? ''));
+      case 'desfazer_importacao': return this.idem(chave, () => this.desfazerImportacaoSimulada(s('p_importacao') ?? ''));
+      case 'descartar_importacao': return this.idem(chave, () => {
+        const imp = this.importacaoSim(s('p_importacao') ?? '');
+        if (!imp) return erro('NAO_ENCONTRADO');
+        if (imp.status !== 'em_revisao') return erro('IMPORTACAO_FECHADA');
+        imp.status = 'descartada';
+        imp.linhas = [];
+        return ok({ id: imp.id });
+      });
+      case 'linhas_importacao': return this.linhasImportacaoSimulada(s('p_importacao') ?? '');
       default: return null;
     }
+  }
+
+  private importacaoSim(id: string): ImportacaoSim | undefined {
+    return this.importacoes.find((i) => i.id === id);
+  }
+
+  private categoriaSim(nome: string): string {
+    const achada = this.categorias.find((c) => normalizar(c.nome) === normalizar(nome));
+    if (achada) return achada.id;
+    const id = `cimp${String(this.categorias.length + 1)}`;
+    this.categorias.push({ id, nome, categoria_pai_id: null, ordem: 99, ativa: true });
+    return id;
+  }
+
+  private existenteDe(imp: ImportacaoSim, linha: LinhaImportacaoSim): Record<string, unknown> | null {
+    if (!linha.registro_existente_id) return null;
+    if (imp.tipo === 'produtos') {
+      const p = this.produtos.find((x) => x.id === linha.registro_existente_id);
+      if (!p) return null;
+      return {
+        id: p.id, nome: p.nome, codigo: p.codigo,
+        categoria: this.categorias.find((c) => c.id === p.categoria_id)?.nome ?? '',
+        preco_venda: p.preco_venda, quantidade: p.quantidade, tamanho: p.tamanho,
+      };
+    }
+    const c = this.clientes.find((x) => x.id === linha.registro_existente_id);
+    return c ? { id: c.id, nome: c.nome, telefone: c.telefone, whatsapp: c.whatsapp, email: c.email } : null;
+  }
+
+  private linhasImportacaoSimulada(id: string): Resposta {
+    const imp = this.importacaoSim(id);
+    if (!imp) return erro('NAO_ENCONTRADO');
+    return ok([...imp.linhas].sort((a, b) => a.numero - b.numero).map((l) => ({
+      numero: l.numero, original: l.original, dados: l.dados, problemas: l.problemas, decisao: l.decisao,
+      repetido: l.repetido, repetido_linha: l.repetido_linha, existente: this.existenteDe(imp, l),
+    })));
+  }
+
+  private analisarRepetidosSimulado(imp: ImportacaoSim): Resposta {
+    const linhas = [...imp.linhas].sort((a, b) => a.numero - b.numero);
+    for (const l of linhas) {
+      let existenteId: string | null = null;
+      let grau: LinhaImportacaoSim['repetido'] = null;
+      let repetidoLinha: number | null = null;
+      const d = l.dados;
+      if (imp.tipo === 'produtos') {
+        const codigo = typeof d.codigo === 'string' ? d.codigo.trim() : '';
+        if (codigo) {
+          const p = this.produtos.find((x) => normalizar(x.codigo) === normalizar(codigo));
+          if (p) { existenteId = p.id; grau = 'certo'; }
+          const anterior = linhas.find((o) => o.numero < l.numero && typeof o.dados.codigo === 'string'
+            && o.dados.codigo.trim() !== '' && normalizar(o.dados.codigo) === normalizar(codigo));
+          if (anterior) { repetidoLinha = anterior.numero; grau ??= 'certo'; }
+        }
+        if (!grau) {
+          const nome = typeof d.nome === 'string' ? d.nome : '';
+          const categoria = typeof d.categoria === 'string' ? d.categoria : '';
+          const tamanho = typeof d.tamanho === 'string' ? d.tamanho : '';
+          const categoriaDe = (p: Produto) => this.categorias.find((c) => c.id === p.categoria_id)?.nome ?? '';
+          const p = this.produtos.find((x) => normalizar(x.nome) === normalizar(nome)
+            && normalizar(categoriaDe(x)) === normalizar(categoria) && normalizar(x.tamanho ?? '') === normalizar(tamanho));
+          if (p) { existenteId = p.id; grau = 'provavel'; }
+          const anterior = linhas.find((o) => o.numero < l.numero && typeof o.dados.nome === 'string'
+            && normalizar(o.dados.nome) === normalizar(nome)
+            && normalizar(String(o.dados.categoria ?? '')) === normalizar(categoria)
+            && normalizar(String(o.dados.tamanho ?? '')) === normalizar(tamanho));
+          if (anterior) { repetidoLinha = anterior.numero; grau ??= 'provavel'; }
+        }
+      } else {
+        const tels = [d.telefone, d.whatsapp].filter((t): t is string => typeof t === 'string' && t !== '');
+        if (tels.length > 0) {
+          const nome = typeof d.nome === 'string' ? d.nome : '';
+          const c = this.clientes.find((x) => (x.telefone !== null && tels.includes(x.telefone)) || (x.whatsapp !== null && tels.includes(x.whatsapp)));
+          if (c) { existenteId = c.id; grau = normalizar(c.nome) === normalizar(nome) ? 'certo' : 'provavel'; }
+          const anterior = linhas.find((o) => o.numero < l.numero
+            && [o.dados.telefone, o.dados.whatsapp].some((t) => typeof t === 'string' && tels.includes(t)));
+          if (anterior) { repetidoLinha = anterior.numero; grau ??= 'provavel'; }
+        }
+        if (!grau) {
+          const nome = typeof d.nome === 'string' ? d.nome : '';
+          const c = this.clientes.find((x) => normalizar(x.nome) === normalizar(nome));
+          if (c) { existenteId = c.id; grau = 'possivel'; }
+        }
+      }
+      l.repetido = grau;
+      l.repetido_linha = repetidoLinha;
+      l.registro_existente_id = existenteId;
+      if (l.decisao === 'pendente') l.decisao = grau === 'certo' || grau === 'provavel' ? 'pendente' : 'criar';
+    }
+    return ok({
+      certos: imp.linhas.filter((l) => l.repetido === 'certo').length,
+      provaveis: imp.linhas.filter((l) => l.repetido === 'provavel').length,
+      possiveis: imp.linhas.filter((l) => l.repetido === 'possivel').length,
+    });
+  }
+
+  private concluirImportacaoSimulada(id: string): Resposta {
+    const imp = this.importacaoSim(id);
+    if (!imp) return erro('NAO_ENCONTRADO');
+    if (imp.status !== 'em_revisao') return erro('IMPORTACAO_FECHADA');
+    const linhas = [...imp.linhas].sort((a, b) => a.numero - b.numero);
+    if (!linhas.some((l) => l.decisao !== 'ignorar')) return erro('NADA_PARA_IMPORTAR');
+    if (linhas.some((l) => l.decisao !== 'ignorar' && l.problemas.length > 0)) return erro('LINHAS_COM_PROBLEMA');
+    if (linhas.some((l) => l.decisao === 'pendente')) return erro('DECISAO_PENDENTE');
+    let criados = 0;
+    let atualizados = 0;
+    let somados = 0;
+    let ignorados = 0;
+    for (const l of linhas) {
+      const d = l.dados;
+      if (l.decisao === 'ignorar') { ignorados++; continue; }
+      if (imp.tipo === 'produtos') {
+        if (l.decisao === 'criar') {
+          const quantidade = Number(d.quantidade ?? 0);
+          if (!Number.isInteger(quantidade) || quantidade < 0) return erro('QUANTIDADE_INVALIDA');
+          const p = this.produto(String(d.nome), {
+            categoria_id: this.categoriaSim(String(d.categoria ?? 'Outros')),
+            preco_venda: Number(d.preco_venda ?? 0),
+            quantidade,
+            ...(typeof d.preco_custo === 'number' ? { preco_custo: d.preco_custo } : {}),
+            ...(typeof d.estoque_minimo === 'number' ? { estoque_minimo: d.estoque_minimo } : {}),
+            ...(typeof d.codigo === 'string' && d.codigo ? { codigo: d.codigo } : {}),
+            ...(typeof d.tamanho === 'string' ? { tamanho: d.tamanho } : {}),
+            ...(typeof d.material === 'string' ? { material: d.material } : {}),
+            ...(typeof d.descricao === 'string' ? { descricao: d.descricao } : {}),
+            ...(typeof d.observacoes === 'string' ? { observacoes: d.observacoes } : {}),
+          });
+          l.registro_criado_id = p.id;
+          l.resultado = { acao: 'criado' };
+          criados++;
+        } else if (l.decisao === 'somar_estoque') {
+          const p = this.produtos.find((x) => x.id === l.registro_existente_id);
+          if (!p) return erro('NAO_ENCONTRADO');
+          const qtd = Number(d.quantidade ?? 0);
+          if (!Number.isInteger(qtd) || qtd < 1) return erro('QUANTIDADE_INVALIDA');
+          this.mover(p, 'entrada', qtd, 'Importação de planilha');
+          l.registro_criado_id = p.id;
+          l.resultado = { acao: 'somado', quantidade: qtd };
+          somados++;
+        } else {
+          const p = this.produtos.find((x) => x.id === l.registro_existente_id);
+          if (!p) return erro('NAO_ENCONTRADO');
+          const antes = camposProduto(p);
+          if (typeof d.nome === 'string' && d.nome.trim() !== '') p.nome = d.nome;
+          if (typeof d.categoria === 'string' && d.categoria.trim() !== '') p.categoria_id = this.categoriaSim(d.categoria);
+          if (typeof d.preco_venda === 'number') p.preco_venda = d.preco_venda;
+          if (typeof d.preco_custo === 'number') p.preco_custo = d.preco_custo;
+          if (typeof d.estoque_minimo === 'number') p.estoque_minimo = d.estoque_minimo;
+          if (typeof d.codigo === 'string' && d.codigo !== '') p.codigo = d.codigo;
+          if (typeof d.tamanho === 'string') p.tamanho = d.tamanho;
+          if (typeof d.material === 'string') p.material = d.material;
+          if (typeof d.descricao === 'string') p.descricao = d.descricao;
+          if (typeof d.observacoes === 'string') p.observacoes = d.observacoes;
+          l.registro_criado_id = p.id;
+          l.resultado = { acao: 'atualizado', antes, depois: camposProduto(p) };
+          atualizados++;
+        }
+      } else if (l.decisao === 'criar') {
+        const c: Cliente = {
+          id: `climp${String(++this.seq)}`, nome: String(d.nome),
+          telefone: typeof d.telefone === 'string' ? d.telefone : null,
+          whatsapp: typeof d.whatsapp === 'string' ? d.whatsapp : null,
+          email: typeof d.email === 'string' ? d.email : null,
+          aniversario_dia: typeof d.aniversario_dia === 'number' ? d.aniversario_dia : null,
+          aniversario_mes: typeof d.aniversario_mes === 'number' ? d.aniversario_mes : null,
+          aniversario_ano: typeof d.aniversario_ano === 'number' ? d.aniversario_ano : null,
+          endereco: typeof d.endereco === 'string' ? d.endereco : null,
+          observacoes: typeof d.observacoes === 'string' ? d.observacoes : null,
+          aceita_mensagens: true, ativo: true, criado_em: new Date().toISOString(),
+        };
+        this.clientes.push(c);
+        l.registro_criado_id = c.id;
+        const valorDevido = typeof d.valor_devido === 'number' ? d.valor_devido : 0;
+        let saldoId: string | null = null;
+        if (valorDevido > 0) {
+          const vencimento = typeof d.vencimento === 'string' && d.vencimento !== '' ? d.vencimento : '2026-12-17';
+          this.divida(c, [{ vencimento, valor: valorDevido }]);
+          saldoId = (this.vendas[0]?.id as string | undefined) ?? null;
+        }
+        l.resultado = { acao: 'criado', ...(saldoId ? { saldo_id: saldoId } : {}) };
+        criados++;
+      } else {
+        const c = this.clientes.find((x) => x.id === l.registro_existente_id);
+        if (!c) return erro('NAO_ENCONTRADO');
+        const antes = camposCliente(c);
+        if (typeof d.nome === 'string' && d.nome.trim() !== '') c.nome = d.nome;
+        if (typeof d.telefone === 'string') c.telefone = d.telefone;
+        if (typeof d.whatsapp === 'string') c.whatsapp = d.whatsapp;
+        if (typeof d.email === 'string') c.email = d.email;
+        if (typeof d.aniversario_dia === 'number') c.aniversario_dia = d.aniversario_dia;
+        if (typeof d.aniversario_mes === 'number') c.aniversario_mes = d.aniversario_mes;
+        if (typeof d.aniversario_ano === 'number') c.aniversario_ano = d.aniversario_ano;
+        if (typeof d.endereco === 'string') c.endereco = d.endereco;
+        if (typeof d.observacoes === 'string') c.observacoes = d.observacoes;
+        l.registro_criado_id = c.id;
+        const valorDevidoAtualizar = typeof d.valor_devido === 'number' ? d.valor_devido : 0;
+        let saldoIdAtualizar: string | null = null;
+        if (valorDevidoAtualizar > 0) {
+          const vencimento = typeof d.vencimento === 'string' && d.vencimento !== '' ? d.vencimento : '2026-12-17';
+          this.divida(c, [{ vencimento, valor: valorDevidoAtualizar }]);
+          saldoIdAtualizar = (this.vendas[0]?.id as string | undefined) ?? null;
+        }
+        l.resultado = {
+          acao: 'atualizado', antes, depois: camposCliente(c),
+          ...(saldoIdAtualizar ? { saldo_id: saldoIdAtualizar } : {}),
+        };
+        atualizados++;
+      }
+    }
+    imp.status = 'concluida';
+    imp.concluida_em = new Date().toISOString();
+    return ok({ criados, atualizados, somados, ignorados });
+  }
+
+  private desfazerImportacaoSimulada(id: string): Resposta {
+    const imp = this.importacaoSim(id);
+    if (!imp) return erro('NAO_ENCONTRADO');
+    if (imp.status !== 'concluida') return erro('IMPORTACAO_NAO_CONCLUIDA');
+    const mantidos: { linha: number; nome: string; motivo: string }[] = [];
+    let desfeitos = 0;
+    for (const l of [...imp.linhas].sort((a, b) => b.numero - a.numero)) {
+      const r = l.resultado;
+      if (!r) continue;
+      if (imp.tipo === 'produtos') {
+        if (r.acao === 'criado') {
+          const p = this.produtos.find((x) => x.id === l.registro_criado_id);
+          if (!p) continue;
+          if (this.semUso(p)) {
+            this.produtos = this.produtos.filter((x) => x !== p);
+            desfeitos++;
+          } else {
+            mantidos.push({ linha: l.numero, nome: p.nome, motivo: 'ja_vendido' });
+          }
+        } else if (r.acao === 'somado') {
+          const p = this.produtos.find((x) => x.id === l.registro_criado_id);
+          if (!p) continue;
+          const qtd = Number(r.quantidade ?? 0);
+          if (p.quantidade >= qtd) {
+            this.mover(p, 'ajuste', -qtd, 'Importação desfeita');
+            desfeitos++;
+          } else {
+            mantidos.push({ linha: l.numero, nome: p.nome, motivo: 'estoque_ja_usado' });
+          }
+        } else {
+          const p = this.produtos.find((x) => x.id === l.registro_criado_id);
+          if (!p) continue;
+          if (JSON.stringify(camposProduto(p)) === JSON.stringify(r.depois)) {
+            Object.assign(p, r.antes as Partial<Produto>);
+            desfeitos++;
+          } else {
+            mantidos.push({ linha: l.numero, nome: p.nome, motivo: 'alterado_depois' });
+          }
+        }
+      } else {
+        const c = this.clientes.find((x) => x.id === l.registro_criado_id);
+        if (!c) continue;
+        const saldoId = typeof r.saldo_id === 'string' ? r.saldo_id : null;
+        if (saldoId) {
+          const venda = this.vendas.find((v) => v.id === saldoId);
+          if (venda && (venda.pago as number) > 0) {
+            mantidos.push({ linha: l.numero, nome: c.nome, motivo: 'saldo_ja_pago' });
+            continue;
+          }
+          if (venda) this.vendas = this.vendas.filter((v) => v !== venda);
+        }
+        if (r.acao === 'criado') {
+          if (this.vendas.some((v) => v.cliente_id === c.id && v.status !== 'cancelada')) {
+            mantidos.push({ linha: l.numero, nome: c.nome, motivo: 'ja_comprou' });
+            continue;
+          }
+          this.clientes = this.clientes.filter((x) => x !== c);
+          desfeitos++;
+        } else if (JSON.stringify(camposCliente(c)) === JSON.stringify(r.depois)) {
+          Object.assign(c, r.antes as Partial<Cliente>);
+          desfeitos++;
+        } else {
+          mantidos.push({ linha: l.numero, nome: c.nome, motivo: 'alterado_depois' });
+        }
+      }
+    }
+    imp.status = 'desfeita';
+    imp.desfeita_em = new Date().toISOString();
+    return ok({ desfeitos, mantidos });
   }
 
   private parcelasDe(cliente: string) {

@@ -42,7 +42,9 @@ export function ListaClientes() {
   const clientes = lista.data?.pages.flat() ?? [];
   const filtrando = q.trim().length >= 2 || filtro !== 'todos';
   return (
-    <Pagina titulo="Clientes" rodape={<Link to="/clientes/novo" className="botao-link principal" data-tour="clientes-novo">Cadastrar cliente</Link>}>
+    <Pagina titulo="Clientes"
+      acoes={<Link to="/importar/clientes" className="botao-link" data-tour="clientes-importar">Trazer de uma planilha</Link>}
+      rodape={<Link to="/clientes/novo" className="botao-link principal" data-tour="clientes-novo">Cadastrar cliente</Link>}>
       <div className="flex flex-col gap-2">
         <label htmlFor="busca-clientes" className="font-semibold">Buscar cliente</label>
         <input id="busca-clientes" type="search" className={classeEntrada} data-tour="clientes-busca" autoComplete="off"
@@ -57,8 +59,8 @@ export function ListaClientes() {
       ) : clientes.length === 0 ? (
         filtrando
           ? <EstadoVazio mensagem={filtro === 'com-saldo' && q.trim().length < 2 ? 'Ninguém está devendo agora.' : 'Nenhum cliente encontrado. Confira a busca ou mude o filtro.'} />
-          : <EstadoVazio mensagem="Você ainda não cadastrou clientes. Comece por quem compra sempre."
-              acoes={<Link to="/clientes/novo" className="botao-link">Cadastrar cliente</Link>} />
+          : <EstadoVazio mensagem="Você ainda não cadastrou clientes. Comece por quem compra sempre ou traga tudo de uma planilha."
+              acoes={<><Link to="/clientes/novo" className="botao-link">Cadastrar cliente</Link><Link to="/importar/clientes" className="botao-link">Trazer de uma planilha</Link></>} />
       ) : (
         <>
           <ul className="m-0 flex flex-col gap-2 p-0" data-tour="clientes-lista">

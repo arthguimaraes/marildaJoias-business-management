@@ -76,6 +76,20 @@ const MENSAGENS: Record<string, string> = {
   BACKUP_PEDIDO_RECENTE: 'Uma cópia foi pedida há pouco. Espere uma hora para pedir outra.',
   BACKUP_NAO_ACIONADO: 'Não consegui começar a cópia agora. Seus dados continuam no sistema. Toque em "Tentar de novo".',
   FOTO_FORMATO: 'Esta foto não pôde ser aberta. Escolha uma foto em JPEG, PNG ou WebP.',
+  // Importação (Fase 4, seção 16)
+  IMPORTACAO_EM_ANDAMENTO: 'Você já tem uma planilha em revisão. Continue ou descarte antes de escolher outra.',
+  IMPORTACAO_FECHADA: 'Esta importação já foi concluída ou descartada. Volte para a lista e comece de novo.',
+  IMPORTACAO_NAO_CONCLUIDA: 'Esta importação ainda não foi concluída. Conclua antes de desfazer.',
+  LINHAS_INVALIDAS: 'Não consegui guardar estas linhas. Escolha o arquivo de novo.',
+  BLOCO_GRANDE: 'Não consegui guardar as linhas de uma vez. Toque em "Tentar de novo".',
+  LIMITE_LINHAS: 'A planilha passa de 2.000 linhas. Divida em partes menores.',
+  DECISAO_INVALIDA: 'Não consegui usar esta escolha nesta linha. Confira a linha e tente de novo.',
+  NADA_PARA_IMPORTAR: 'Nada para importar: todas as linhas estão marcadas como ignorar.',
+  LINHAS_COM_PROBLEMA: 'Ainda há linhas com problemas para corrigir antes de concluir.',
+  DECISAO_PENDENTE: 'Ainda há linhas repetidas sem decisão. Escolha o que fazer com elas antes de concluir.',
+  ARQUIVO_GRANDE: 'Esta planilha tem mais de 5 MB. Divida em partes menores e importe uma de cada vez.',
+  PLANILHA_SEM_CABECALHO: 'Não encontrei os nomes das colunas na primeira linha. Baixe o modelo e use a mesma primeira linha.',
+  PLANILHA_SEM_LINHAS: 'A planilha não tem nenhuma linha para importar. Preencha abaixo do cabeçalho e tente de novo.',
 };
 
 const GENERICA = 'Não consegui salvar agora. Seus dados continuam na tela. Toque em "Tentar de novo".';

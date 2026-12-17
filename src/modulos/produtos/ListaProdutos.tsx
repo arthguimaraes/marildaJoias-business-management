@@ -53,7 +53,12 @@ export function ListaProdutos() {
 
   return (
     <Pagina titulo="Produtos"
-      acoes={<Link to="/produtos/serie" className="botao-link" data-tour="produtos-serie">Cadastrar em série</Link>}
+      acoes={
+        <>
+          <Link to="/produtos/serie" className="botao-link" data-tour="produtos-serie">Cadastrar em série</Link>
+          <Link to="/importar/produtos" className="botao-link" data-tour="produtos-importar">Trazer de uma planilha</Link>
+        </>
+      }
       rodape={<Link to="/produtos/novo" className="botao-link principal" data-tour="produtos-novo">Cadastrar produto</Link>}>
       <div className="flex flex-col gap-2">
         <label htmlFor="busca-produtos" className="font-semibold">Buscar produto</label>
@@ -76,8 +81,8 @@ export function ListaProdutos() {
       ) : produtos.length === 0 ? (
         filtrando
           ? <EstadoVazio mensagem="Nenhum produto encontrado. Confira a busca ou mude o filtro." />
-          : <EstadoVazio mensagem="Você ainda não cadastrou produtos. Comece pela peça que mais vende."
-              acoes={<><Link to="/produtos/novo" className="botao-link">Cadastrar produto</Link><Link to="/produtos/serie" className="botao-link">Cadastrar em série</Link></>} />
+          : <EstadoVazio mensagem="Você ainda não cadastrou produtos. Comece pela peça que mais vende ou traga tudo de uma planilha."
+              acoes={<><Link to="/produtos/novo" className="botao-link">Cadastrar produto</Link><Link to="/importar/produtos" className="botao-link">Trazer de uma planilha</Link></>} />
       ) : (
         <>
           <ul className="m-0 flex flex-col gap-2 p-0" data-tour="produtos-lista">

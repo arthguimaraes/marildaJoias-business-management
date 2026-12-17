@@ -7,6 +7,8 @@ export interface PaginaProps {
   titulo: string;
   /** Toda tela interna tem "Voltar" com texto (5.1). */
   voltar?: boolean;
+  /** Quando o "Voltar" é uma etapa anterior dentro da mesma tela, em vez do histórico. */
+  aoVoltar?: (() => void) | undefined;
   acoes?: ReactNode;
   /** Um único botão principal, no rodapé: à direita no computador, largura total no celular. */
   rodape?: ReactNode;
@@ -17,7 +19,7 @@ export interface PaginaProps {
 
 type Saida = { tipo: 'voltar' } | { tipo: 'link'; para: string };
 
-export function Pagina({ titulo, voltar, acoes, rodape, alterado = false, children }: PaginaProps) {
+export function Pagina({ titulo, voltar, aoVoltar, acoes, rodape, alterado = false, children }: PaginaProps) {
   const navegar = useNavigate();
   const [saida, setSaida] = useState<Saida | null>(null);
   useEffect(() => { document.title = titulo; marcarFimNavegacao(); }, [titulo]);
@@ -40,15 +42,17 @@ export function Pagina({ titulo, voltar, acoes, rodape, alterado = false, childr
 
   function sair(s: Saida) {
     setSaida(null);
-    if (s.tipo === 'voltar') void navegar(-1);
-    else void navegar(s.para);
+    if (s.tipo === 'voltar') {
+      if (aoVoltar) aoVoltar();
+      else void navegar(-1);
+    } else void navegar(s.para);
   }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-8 pt-4 sm:px-8">
       {voltar && (
         <button type="button" className="sem-impressao min-h-12 self-start rounded-canto px-2 font-semibold text-marca underline underline-offset-4"
-          onClick={() => { if (alterado) setSaida({ tipo: 'voltar' }); else void navegar(-1); }}>
+          onClick={() => { if (alterado) setSaida({ tipo: 'voltar' }); else if (aoVoltar) aoVoltar(); else void navegar(-1); }}>
           ← Voltar
         </button>
       )}

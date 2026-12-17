@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import importX from 'eslint-plugin-import-x';
 
-const MODULOS = ['inicio', 'vendas', 'receber', 'clientes', 'produtos', 'financeiro', 'relatorios', 'importar', 'ajuda', 'ajustes', 'acesso', 'diagnostico'];
+const MODULOS = ['inicio', 'vendas', 'receber', 'clientes', 'produtos', 'financeiro', 'relatorios', 'importacao', 'ajuda', 'ajustes', 'acesso', 'diagnostico'];
 
 // 12.5: cada módulo só importa de componentes, dominio, servicos e de si mesmo.
 const zonasModulos = MODULOS.map((m) => ({

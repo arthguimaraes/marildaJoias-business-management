@@ -245,7 +245,7 @@ test.describe('produtos', () => {
 test.describe('clientes', () => {
   test('cadastra só com o nome e o telefone; avisa repetido sem bloquear (RF-18, RN-26)', async ({ page }) => {
     const c = await abrir(page, '/clientes');
-    await expect(page.getByText('Você ainda não cadastrou clientes. Comece por quem compra sempre.')).toBeVisible();
+    await expect(page.getByText(/Você ainda não cadastrou clientes\. Comece por quem compra sempre/)).toBeVisible();
     await page.getByRole('link', { name: 'Cadastrar cliente' }).first().click();
     await page.getByLabel('Nome').fill('Maria Souza');
     await page.getByLabel('Telefone').fill('48 99999-0001');

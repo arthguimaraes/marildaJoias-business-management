@@ -65,8 +65,14 @@ function VamosComecar() {
     <section aria-labelledby="comecar" className="flex flex-col gap-3" data-tour="inicio-comecar">
       <h2 id="comecar" className="m-0 text-bloco">Vamos começar</h2>
       <ol className="m-0 flex flex-col gap-2 pl-5">
-        <li><Link to="/produtos/novo">Cadastre ou traga seus produtos</Link></li>
-        <li><Link to="/clientes/novo">Cadastre suas clientes</Link></li>
+        <li>
+          <Link to="/produtos/novo">Cadastre seus produtos</Link> ou{' '}
+          <Link to="/importar/produtos">traga seus produtos de uma planilha</Link>
+        </li>
+        <li>
+          <Link to="/clientes/novo">Cadastre suas clientes</Link> ou{' '}
+          <Link to="/importar/clientes">traga suas clientes de uma planilha</Link>
+        </li>
         <li><Link to="/a-receber/divida-antiga">Anote quem já deve</Link></li>
       </ol>
     </section>

@@ -18,6 +18,8 @@ const FormProduto = lazy(() => import('../modulos/produtos/FormProduto').then((m
 const DetalheProduto = lazy(() => import('../modulos/produtos/DetalheProduto').then((m) => ({ default: m.DetalheProduto })));
 const AjustarEstoque = lazy(() => import('../modulos/produtos/AjustarEstoque').then((m) => ({ default: m.AjustarEstoque })));
 const CadastroSerie = lazy(() => import('../modulos/produtos/CadastroSerie').then((m) => ({ default: m.CadastroSerie })));
+const ImportarProdutos = lazy(() => import('../modulos/importacao/Importar').then((m) => ({ default: m.ImportarProdutos })));
+const ImportarClientes = lazy(() => import('../modulos/importacao/Importar').then((m) => ({ default: m.ImportarClientes })));
 const ListaClientes = lazy(() => import('../modulos/clientes/ListaClientes').then((m) => ({ default: m.ListaClientes })));
 const FormCliente = lazy(() => import('../modulos/clientes/FormCliente').then((m) => ({ default: m.FormCliente })));
 const FichaCliente = lazy(() => import('../modulos/clientes/FichaCliente').then((m) => ({ default: m.FichaCliente })));
@@ -74,6 +76,8 @@ export function Rotas() {
             <Route path="produtos/:id" element={<DetalheProduto />} />
             <Route path="produtos/:id/editar" element={<FormProduto />} />
             <Route path="produtos/:id/estoque" element={<AjustarEstoque />} />
+            <Route path="importar/produtos" element={<ImportarProdutos />} />
+            <Route path="importar/clientes" element={<ImportarClientes />} />
             <Route path="clientes" element={<ListaClientes />} />
             <Route path="clientes/novo" element={<FormCliente />} />
             <Route path="clientes/:id" element={<FichaCliente />} />
