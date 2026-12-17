@@ -1,4 +1,7 @@
 import type { Page, Route } from '@playwright/test';
+import { CatalogoSimulado } from './simulador-catalogo';
+
+export { CatalogoSimulado };
 
 /**
  * Simula o Supabase nos testes de interface: login e funções do banco. Só para verificar telas;
@@ -7,7 +10,11 @@ import type { Page, Route } from '@playwright/test';
 export interface Simulacao {
   senhaCerta?: string;
   perfil?: { id: string; nome: string; papel: 'dona' | 'suporte' } | null;
+  catalogo?: CatalogoSimulado;
 }
+
+// Quadrado de 1 px em PNG, para as fotos servidas pelo simulador.
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 function jwt(sub: string): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -15,7 +22,8 @@ function jwt(sub: string): string {
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, exp, role: 'authenticated', aud: 'authenticated' })}.assinatura`;
 }
 
-export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<void> {
+export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<CatalogoSimulado> {
+  const catalogo = s.catalogo ?? new CatalogoSimulado();
   const senha = s.senhaCerta ?? 'tres palavras faceis';
   const perfil = s.perfil === undefined ? { id: 'p1', nome: 'Marilda', papel: 'dona' as const } : s.perfil;
   const json = (route: Route, status: number, corpo: unknown) =>
@@ -49,8 +57,27 @@ export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<
         ultimo_backup: null, integridade_total: 0, integridade_problemas: [],
       });
     }
+    if (url.pathname.startsWith('/storage/v1/object/public/')) {
+      return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL });
+    }
+    if (url.pathname.startsWith('/storage/v1/object/produtos/') && req.method() === 'POST') {
+      if (catalogo.falharFoto) return json(route, 500, { message: 'falhou' });
+      catalogo.fotosEnviadas.push(url.pathname);
+      return json(route, 200, { Key: url.pathname });
+    }
+    const tabela = /^\/rest\/v1\/(\w+)$/.exec(url.pathname);
+    if (tabela?.[1] && req.method() === 'GET') {
+      const r = catalogo.tabela(tabela[1]);
+      if (r) return json(route, r.status, r.corpo);
+    }
+    const funcao = /^\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname);
+    if (funcao?.[1]) {
+      const r = catalogo.rpc(funcao[1], (req.postDataJSON() ?? {}) as Record<string, unknown>);
+      if (r) return json(route, r.status, r.corpo);
+    }
     return json(route, 404, { message: 'não simulado' });
   });
+  return catalogo;
 }
 
 export async function entrar(pagina: Page, senha = 'tres palavras faceis'): Promise<void> {

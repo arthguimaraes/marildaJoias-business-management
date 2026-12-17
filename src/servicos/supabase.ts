@@ -17,7 +17,7 @@ export const auth = new AuthClient({
   detectSessionInUrl: false,
 });
 
-async function tokenAtual(): Promise<string | null> {
+export async function tokenAtual(): Promise<string | null> {
   const { data, error } = await auth.getSession();
   if (error) throw new ErroApp('SESSAO_EXPIRADA', error.message);
   return data.session?.access_token ?? null;

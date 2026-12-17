@@ -12,6 +12,16 @@ const EsqueciSenha = lazy(() => import('../modulos/acesso/EsqueciSenha').then((m
 const SemPerfil = lazy(() => import('../modulos/acesso/SemPerfil').then((m) => ({ default: m.SemPerfil })));
 const Inicio = lazy(() => import('../modulos/inicio/Inicio').then((m) => ({ default: m.Inicio })));
 const Ajustes = lazy(() => import('../modulos/ajustes/Ajustes').then((m) => ({ default: m.Ajustes })));
+const ListaProdutos = lazy(() => import('../modulos/produtos/ListaProdutos').then((m) => ({ default: m.ListaProdutos })));
+const FormProduto = lazy(() => import('../modulos/produtos/FormProduto').then((m) => ({ default: m.FormProduto })));
+const DetalheProduto = lazy(() => import('../modulos/produtos/DetalheProduto').then((m) => ({ default: m.DetalheProduto })));
+const AjustarEstoque = lazy(() => import('../modulos/produtos/AjustarEstoque').then((m) => ({ default: m.AjustarEstoque })));
+const CadastroSerie = lazy(() => import('../modulos/produtos/CadastroSerie').then((m) => ({ default: m.CadastroSerie })));
+const ListaClientes = lazy(() => import('../modulos/clientes/ListaClientes').then((m) => ({ default: m.ListaClientes })));
+const FormCliente = lazy(() => import('../modulos/clientes/FormCliente').then((m) => ({ default: m.FormCliente })));
+const FichaCliente = lazy(() => import('../modulos/clientes/FichaCliente').then((m) => ({ default: m.FichaCliente })));
+const Categorias = lazy(() => import('../modulos/ajustes/Categorias').then((m) => ({ default: m.Categorias })));
+const Fornecedores = lazy(() => import('../modulos/ajustes/Fornecedores').then((m) => ({ default: m.Fornecedores })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
 
 function Carregando() {
@@ -46,7 +56,19 @@ export function Rotas() {
         <Routes>
           <Route element={<Moldura />}>
             <Route index element={<Inicio />} />
+            <Route path="produtos" element={<ListaProdutos />} />
+            <Route path="produtos/novo" element={<FormProduto />} />
+            <Route path="produtos/serie" element={<CadastroSerie />} />
+            <Route path="produtos/:id" element={<DetalheProduto />} />
+            <Route path="produtos/:id/editar" element={<FormProduto />} />
+            <Route path="produtos/:id/estoque" element={<AjustarEstoque />} />
+            <Route path="clientes" element={<ListaClientes />} />
+            <Route path="clientes/novo" element={<FormCliente />} />
+            <Route path="clientes/:id" element={<FichaCliente />} />
+            <Route path="clientes/:id/editar" element={<FormCliente />} />
             <Route path="ajustes" element={<Ajustes />} />
+            <Route path="ajustes/categorias" element={<Categorias />} />
+            <Route path="ajustes/fornecedores" element={<Fornecedores />} />
             <Route path="ajustes/diagnostico" element={<SoSuporte><Diagnostico /></SoSuporte>} />
           </Route>
           <Route path="/entrar" element={<Navigate to="/" replace />} />

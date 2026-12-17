@@ -1,9 +1,10 @@
-import type { InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, Ref } from 'react';
 import { MolduraCampo, classeEntrada } from './Campo';
 
 export interface CampoTextoProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   rotulo: string;
-  ajuda?: string;
+  ref?: Ref<HTMLInputElement>;
+  ajuda?: string | undefined;
   erro?: string | undefined;
   opcional?: boolean;
   tour?: string;

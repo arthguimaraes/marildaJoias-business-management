@@ -1,0 +1,212 @@
+/**
+ * Catálogo e clientes simulados em memória para os testes de tela. As regras de verdade (estoque pela
+ * soma dos movimentos, chave única, arquivar e excluir) são testadas no banco (testes/banco); aqui só
+ * o suficiente para as telas se comportarem como no sistema.
+ */
+interface Produto {
+  id: string; nome: string; codigo: string; categoria_id: string; preco_venda: number; preco_custo: number | null;
+  quantidade: number; estoque_minimo: number | null; tamanho: string | null; material: string | null;
+  descricao: string | null; observacoes: string | null; fornecedor_id: string | null;
+  imagem_path: string | null; miniatura_path: string | null; ativo: boolean; criado_em: string;
+  historico: { id: string; tipo: string; quantidade: number; motivo: string | null; data: string; criado_em: string; ficaram: number; cliente: null }[];
+}
+interface Cliente {
+  id: string; nome: string; telefone: string | null; whatsapp: string | null; email: string | null;
+  aniversario_dia: number | null; aniversario_mes: number | null; aniversario_ano: number | null;
+  endereco: string | null; observacoes: string | null; aceita_mensagens: boolean; ativo: boolean; criado_em: string;
+}
+
+export interface Resposta { status: number; corpo: unknown }
+
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const casa = (alvo: string, texto: string | null) => !texto || normalizar(texto).split(/\s+/).filter(Boolean).every((w) => normalizar(alvo).includes(w));
+const erro = (codigo: string): Resposta => ({ status: 400, corpo: { code: 'P0001', message: codigo } });
+const ok = (corpo: unknown): Resposta => ({ status: 200, corpo });
+
+export class CatalogoSimulado {
+  categorias = [
+    { id: 'c-joias', nome: 'Joias', categoria_pai_id: null as string | null, ordem: 1, ativa: true },
+    { id: 'c-oculos', nome: 'Óculos de sol', categoria_pai_id: null as string | null, ordem: 2, ativa: true },
+    { id: 'c-outros', nome: 'Outros', categoria_pai_id: null as string | null, ordem: 3, ativa: true },
+    { id: 'c-aneis', nome: 'Anéis', categoria_pai_id: 'c-joias' as string | null, ordem: 1, ativa: true },
+    { id: 'c-brincos', nome: 'Brincos', categoria_pai_id: 'c-joias' as string | null, ordem: 2, ativa: true },
+  ];
+  fornecedores: { id: string; nome: string; telefone: string | null; observacoes: string | null; ativo: boolean }[] = [];
+  produtos: Produto[] = [];
+  clientes: Cliente[] = [];
+  /** Quantidade que muda "por fora", para simular outra tela vendendo (CA-06). */
+  vendaPorFora: { produto: string; quantidade: number } | null = null;
+  /** Falhar o envio de foto, para testar "Tentar de novo". */
+  falharFoto = false;
+  fotosEnviadas: string[] = [];
+  private seq = 1001;
+  private chaves = new Map<string, unknown>();
+
+  private idem(chave: string | undefined, f: () => Resposta): Resposta {
+    if (chave && this.chaves.has(chave)) return ok(this.chaves.get(chave));
+    const r = f();
+    if (chave && r.status === 200) this.chaves.set(chave, r.corpo);
+    return r;
+  }
+
+  produto(nome: string, dados: Partial<Produto> = {}): Produto {
+    const id = `p${String(this.seq)}`;
+    const p: Produto = {
+      id, nome, codigo: String(this.seq++), categoria_id: 'c-aneis', preco_venda: 8990, preco_custo: null, quantidade: 0,
+      estoque_minimo: null, tamanho: null, material: null, descricao: null, observacoes: null, fornecedor_id: null,
+      imagem_path: null, miniatura_path: null, ativo: true, criado_em: '2026-12-17T12:00:00Z', historico: [], ...dados,
+    };
+    if (p.quantidade > 0) this.mover(p, 'estoque_inicial', p.quantidade, null, false);
+    this.produtos.push(p);
+    return p;
+  }
+
+  private mover(p: Produto, tipo: string, q: number, motivo: string | null, somar = true) {
+    if (somar) p.quantidade += q;
+    p.historico.unshift({ id: crypto.randomUUID(), tipo, quantidade: q, motivo, data: '2026-12-17', criado_em: new Date().toISOString(), ficaram: p.quantidade, cliente: null });
+  }
+
+  private semUso(p: Produto) { return p.historico.every((m) => m.tipo === 'estoque_inicial'); }
+
+  tabela(nome: string): Resposta | null {
+    if (nome === 'categorias') return ok(this.categorias);
+    if (nome === 'fornecedores') return ok([...this.fornecedores].sort((a, b) => a.nome.localeCompare(b.nome)));
+    return null;
+  }
+
+  rpc(nome: string, a: Record<string, unknown>): Resposta | null {
+    const chave = a.p_chave as string | undefined;
+    const s = (k: string) => (a[k] ?? null) as string | null;
+    switch (nome) {
+      case 'buscar_produtos': {
+        const situacao = s('p_situacao') ?? 'ativos';
+        const cat = s('p_categoria');
+        const lista = this.produtos
+          .filter((p) => casa(`${p.nome} ${p.codigo} ${p.tamanho ?? ''} ${p.material ?? ''}`, s('p_texto')))
+          .filter((p) => !cat || p.categoria_id === cat || this.categorias.find((c) => c.id === p.categoria_id)?.categoria_pai_id === cat)
+          .filter((p) => situacao === 'arquivados' ? !p.ativo : situacao === 'acabando' ? p.ativo && p.estoque_minimo !== null && p.quantidade > 0 && p.quantidade <= p.estoque_minimo
+            : situacao === 'acabou' ? p.ativo && p.quantidade === 0 : p.ativo)
+          .sort((x, y) => x.nome.localeCompare(y.nome) || x.id.localeCompare(y.id))
+          .filter((p) => !s('p_cursor_nome') || p.nome.localeCompare(s('p_cursor_nome') ?? '') > 0 || (p.nome === s('p_cursor_nome') && p.id > (s('p_cursor_id') ?? '')))
+          .slice(0, (a.p_limite as number | undefined) ?? 30);
+        return ok(lista.map((p) => ({ ...p, categoria: this.categorias.find((c) => c.id === p.categoria_id)?.nome ?? '' })));
+      }
+      case 'sugestoes_produto': {
+        const campo = s('p_campo') as 'nome' | 'tamanho' | 'material';
+        return ok([...new Set(this.produtos.map((p) => p[campo]).filter((v): v is string => Boolean(v) && casa(v ?? '', s('p_texto'))))].slice(0, 8));
+      }
+      case 'detalhe_produto': {
+        const p = this.produtos.find((x) => x.id === s('p_id'));
+        if (!p) return erro('NAO_ENCONTRADO');
+        const c = this.categorias.find((x) => x.id === p.categoria_id);
+        return ok({ ...p, categoria: c?.nome ?? '', categoria_pai_id: c?.categoria_pai_id ?? null,
+          fornecedor: this.fornecedores.find((f) => f.id === p.fornecedor_id)?.nome ?? null, pode_excluir: this.semUso(p) });
+      }
+      case 'salvar_produto': return this.idem(chave, () => {
+        const d = a.p_dados as Partial<Produto> & { categoria_id: string };
+        if (!d.nome || d.nome.trim().length < 2) return erro('NOME_INVALIDO');
+        if (!d.preco_venda) return erro('PRECO_INVALIDO');
+        if (d.codigo && this.produtos.some((p) => p.id !== s('p_id') && normalizar(p.codigo) === normalizar(d.codigo ?? ''))) return erro('CODIGO_REPETIDO');
+        const id = s('p_id');
+        if (id) {
+          const p = this.produtos.find((x) => x.id === id);
+          if (!p) return erro('NAO_ENCONTRADO');
+          Object.assign(p, { ...d, codigo: d.codigo ?? p.codigo, quantidade: p.quantidade });
+          return ok({ id: p.id, codigo: p.codigo });
+        }
+        const { codigo, ...resto } = d;
+        const p = this.produto(d.nome, { ...resto, ...(codigo ? { codigo } : {}), quantidade: (a.p_quantidade_inicial as number | undefined) ?? 0 });
+        return ok({ id: p.id, codigo: p.codigo });
+      });
+      case 'ajustar_estoque': return this.idem(chave, () => {
+        const p = this.produtos.find((x) => x.id === s('p_produto'));
+        if (!p) return erro('NAO_ENCONTRADO');
+        if (this.vendaPorFora?.produto === p.id) {
+          this.mover(p, 'venda', -this.vendaPorFora.quantidade, null);
+          this.vendaPorFora = null;
+        }
+        if (a.p_quantidade_vista !== p.quantidade) return erro('ESTOQUE_MUDOU');
+        const q = a.p_quantidade as number;
+        const tipo = s('p_tipo');
+        const dif = tipo === 'entrada' ? q : tipo === 'perda' ? -q : q - p.quantidade;
+        if (tipo === 'perda' && !s('p_motivo')) return erro('MOTIVO_OBRIGATORIO');
+        if (Math.abs(dif) >= 10 && !a.p_confirmado) return erro('CONFIRMACAO_NECESSARIA');
+        const de = p.quantidade;
+        this.mover(p, tipo === 'contagem' ? 'ajuste' : (tipo ?? ''), dif, s('p_motivo'));
+        return ok({ de, para: p.quantidade });
+      });
+      case 'arquivar_produto': return this.idem(chave, () => {
+        const p = this.produtos.find((x) => x.id === s('p_id'));
+        if (!p) return erro('NAO_ENCONTRADO');
+        p.ativo = !(a.p_arquivar ?? true);
+        return ok({ id: p.id, ativo: p.ativo });
+      });
+      case 'excluir_produto': return this.idem(chave, () => {
+        const p = this.produtos.find((x) => x.id === s('p_id'));
+        if (!p) return erro('NAO_ENCONTRADO');
+        if (!this.semUso(p)) return erro('PRODUTO_COM_HISTORICO');
+        this.produtos = this.produtos.filter((x) => x !== p);
+        return ok({ id: p.id, excluido: true });
+      });
+      case 'definir_imagem_produto': {
+        const p = this.produtos.find((x) => x.id === s('p_id'));
+        if (!p) return erro('NAO_ENCONTRADO');
+        p.imagem_path = s('p_imagem');
+        p.miniatura_path = s('p_miniatura');
+        return ok({ id: p.id });
+      }
+      case 'salvar_fornecedor': return this.idem(chave, () => {
+        const d = a.p_dados as { nome: string; telefone?: string; observacoes?: string; ativo?: boolean };
+        if (this.fornecedores.some((f) => f.id !== s('p_id') && normalizar(f.nome) === normalizar(d.nome))) return erro('FORNECEDOR_REPETIDO');
+        const existente = this.fornecedores.find((f) => f.id === s('p_id'));
+        if (existente) { Object.assign(existente, { nome: d.nome, telefone: d.telefone || null, observacoes: d.observacoes || null, ativo: d.ativo ?? true }); return ok({ id: existente.id }); }
+        const id = `f${String(this.fornecedores.length + 1)}`;
+        this.fornecedores.push({ id, nome: d.nome, telefone: d.telefone || null, observacoes: d.observacoes || null, ativo: true });
+        return ok({ id });
+      });
+      case 'salvar_categoria': return this.idem(chave, () => {
+        const d = a.p_dados as { nome: string; categoria_pai_id: string | null; ativa?: boolean };
+        if (this.categorias.some((c) => c.id !== s('p_id') && c.categoria_pai_id === d.categoria_pai_id && normalizar(c.nome) === normalizar(d.nome))) return erro('CATEGORIA_REPETIDA');
+        const existente = this.categorias.find((c) => c.id === s('p_id'));
+        if (existente) { Object.assign(existente, { nome: d.nome, categoria_pai_id: d.categoria_pai_id, ativa: d.ativa ?? true }); return ok({ id: existente.id }); }
+        const id = `c${String(this.categorias.length + 1)}`;
+        this.categorias.push({ id, nome: d.nome, categoria_pai_id: d.categoria_pai_id, ordem: 99, ativa: true });
+        return ok({ id });
+      });
+      case 'buscar_clientes': {
+        const texto = (s('p_texto') ?? '').replace(/[()\-.]/g, '');
+        const lista = this.clientes
+          .filter((c) => c.ativo === !a.p_arquivados && casa(`${c.nome} ${c.telefone ?? ''} ${c.whatsapp ?? ''}`, texto || null))
+          .filter(() => !a.p_com_saldo)
+          .sort((x, y) => x.nome.localeCompare(y.nome));
+        return ok(lista.map((c) => ({ id: c.id, nome: c.nome, telefone: c.telefone, whatsapp: c.whatsapp, saldo: 0, ativo: c.ativo })));
+      }
+      case 'parecidos_cliente': {
+        const tel = s('p_telefone');
+        const nomeN = normalizar(s('p_nome') ?? '');
+        return ok(this.clientes.filter((c) => c.id !== s('p_ignorar') && ((tel && (c.telefone === tel || c.whatsapp === tel)) || normalizar(c.nome) === nomeN))
+          .map((c) => ({ id: c.id, nome: c.nome, telefone: c.telefone, motivo: tel && (c.telefone === tel || c.whatsapp === tel) ? 'telefone' : 'nome' })));
+      }
+      case 'salvar_cliente': return this.idem(chave, () => {
+        const d = a.p_dados as Omit<Cliente, 'id' | 'ativo' | 'criado_em'>;
+        if (!d.nome || d.nome.trim().length < 2) return erro('NOME_INVALIDO');
+        const existente = this.clientes.find((c) => c.id === s('p_id'));
+        if (existente) { Object.assign(existente, d); return ok({ id: existente.id }); }
+        const id = `cl${String(this.clientes.length + 1)}`;
+        this.clientes.push({ ...d, id, ativo: true, criado_em: '2026-12-17T12:00:00Z' });
+        return ok({ id });
+      });
+      case 'ficha_cliente': {
+        const c = this.clientes.find((x) => x.id === s('p_id'));
+        return c ? ok({ ...c, saldo: 0 }) : erro('NAO_ENCONTRADO');
+      }
+      case 'arquivar_cliente': return this.idem(chave, () => {
+        const c = this.clientes.find((x) => x.id === s('p_id'));
+        if (!c) return erro('NAO_ENCONTRADO');
+        c.ativo = !(a.p_arquivar ?? true);
+        return ok({ id: c.id, ativo: c.ativo });
+      });
+      default: return null;
+    }
+  }
+}

@@ -77,3 +77,22 @@ dialog::backdrop { background: rgb(36 27 46 / 0.45); }
 @media print {
   .sem-impressao { display: none !important; }
 }
+
+/* Link com cara de botão, para ações que levam a outra tela (5.1: verbo e objeto, 52 px). */
+.botao-link {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-canto);
+  border: 2px solid var(--color-marca);
+  background: var(--color-superficie);
+  padding: 0 1.25rem;
+  font-weight: 600;
+  color: var(--color-marca);
+  text-decoration: none;
+}
+.botao-link:hover { background: var(--color-marca-suave); }
+.botao-link.principal { min-height: 3.5rem; background: var(--color-marca); color: #fff; }
+.botao-link.principal:hover { background: var(--color-marca-forte); }

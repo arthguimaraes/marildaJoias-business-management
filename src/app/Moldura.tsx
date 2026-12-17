@@ -7,10 +7,15 @@ import { ambiente } from '../servicos/ambiente';
 interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: string; fim?: boolean }
 
 /**
- * Fase 0: só aparece o que já funciona (24.2, item 12). Cada fase acrescenta seus itens aqui:
- * Vendas, A receber, Clientes, Produtos, Financeiro, Relatórios, Nova venda e Ajuda.
+ * Só aparece o que já funciona (24.2, item 12). Fase 1: Clientes e Produtos. As próximas fases
+ * acrescentam Vendas, A receber, Financeiro, Relatórios, Nova venda e Ajuda, na ordem de 6.2.
+ * No celular, a barra inferior passa a ser a de 6.3 (com "Mais") quando houver mais de cinco itens.
  */
-const PRINCIPAIS: ItemMenu[] = [{ para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true }];
+const PRINCIPAIS: ItemMenu[] = [
+  { para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true },
+  { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'menu-clientes' },
+  { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'menu-produtos' },
+];
 const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
 
 function classeLateral({ isActive }: { isActive: boolean }) {

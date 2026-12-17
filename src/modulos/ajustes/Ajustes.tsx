@@ -39,6 +39,14 @@ export function Ajustes() {
   return (
     <Pagina titulo="Ajustes">
       <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
+        <h2 className="m-0 text-bloco font-semibold">Cadastros</h2>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/ajustes/categorias" className="botao-link" data-tour="ajustes-categorias">Categorias</Link>
+          <Link to="/ajustes/fornecedores" className="botao-link" data-tour="ajustes-fornecedores">Fornecedores</Link>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
         <h2 className="m-0 text-bloco font-semibold">Tamanho do texto</h2>
         <p className="m-0 text-texto-2">Vale só para este aparelho.</p>
         <Escolha rotulo="Escolha o tamanho" opcoes={TAMANHOS} valor={tamanho} aoMudar={definirTamanhoTexto} tour="ajustes-tamanho" />
