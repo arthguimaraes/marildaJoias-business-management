@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.exemplo
+*.local
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+.wrangler/
+test-results/
+playwright-report/
