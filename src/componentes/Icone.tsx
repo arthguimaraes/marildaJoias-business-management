@@ -10,6 +10,8 @@ const caminhos = {
   mais: 'M5 12h.01M12 12h.01M19 12h.01',
   nova: 'M12 5v14M5 12h14',
   vendas: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',
+  olho: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  olhoFechado: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.5M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a10 10 0 0 0 5.4-1.6',
 } as const;
 
 export type NomeIcone = keyof typeof caminhos;

@@ -10,10 +10,10 @@ test('PWA: manifesto instalável e service worker que não guarda a API (17.3)',
   expect(manifesto.display).toBe('standalone');
   expect(manifesto.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   await entrar(page);
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null || navigator.serviceWorker.ready.then(() => true));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   const guardados = await page.evaluate(async () => {
     const urls: string[] = [];
     for (const nome of await caches.keys()) for (const r of await (await caches.open(nome)).keys()) urls.push(r.url);

@@ -10,7 +10,7 @@ async function semFalhasAxe(pagina: Page) {
 async function abrir(pagina: Page, caminho: string, catalogo = new CatalogoSimulado()) {
   await simularSupabase(pagina, { catalogo });
   await entrar(pagina);
-  await expect(pagina.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(pagina.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await pagina.goto(caminho);
   return catalogo;
 }

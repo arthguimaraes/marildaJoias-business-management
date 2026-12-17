@@ -10,7 +10,7 @@ async function semFalhasAxe(pagina: import('@playwright/test').Page) {
 test('entra e vê o Início, com navegação do tamanho certo', async ({ page }, info) => {
   await simularSupabase(page);
   await entrar(page);
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await expect(page.getByText(/(Bom dia|Boa tarde|Boa noite), Marilda!/)).toBeVisible();
   const celular = info.project.name.endsWith('-390');
   const lateral = page.locator('aside[aria-label="Menu"]');
@@ -22,9 +22,9 @@ test('entra e vê o Início, com navegação do tamanho certo', async ({ page },
 test('CA-02: sessão continua ao reabrir', async ({ page }) => {
   await simularSupabase(page);
   await entrar(page);
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await expect(page.getByLabel('E-mail')).toHaveCount(0);
 });
 
@@ -47,7 +47,7 @@ test('conta sem perfil não vê o sistema (CA-01 na tela)', async ({ page }) => 
   await simularSupabase(page, { perfil: null });
   await entrar(page);
   await expect(page.getByRole('heading', { name: 'Seu acesso ainda não está liberado' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Início' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toHaveCount(0);
 });
 
 test('esqueci a senha mostra o suporte', async ({ page }) => {
@@ -61,7 +61,7 @@ test('esqueci a senha mostra o suporte', async ({ page }) => {
 test('sem internet mostra a faixa (12.7)', async ({ page, context }) => {
   await simularSupabase(page);
   await entrar(page);
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await context.setOffline(true);
   await expect(page.getByText('Sem internet. Você pode continuar preenchendo. Para salvar, espere a conexão voltar.')).toBeVisible();
   await context.setOffline(false);
@@ -125,5 +125,5 @@ test('teclado: dá para entrar só com Tab e Enter (RNF-04)', async ({ page, bro
   await page.keyboard.press('Tab');
   await page.keyboard.type('tres palavras faceis');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
 });

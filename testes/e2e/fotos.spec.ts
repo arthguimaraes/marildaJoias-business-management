@@ -11,7 +11,7 @@ test('capturas da Fase 0', async ({ page }, info) => {
   await page.getByLabel('E-mail').waitFor();
   await page.screenshot({ path: `test-results/fotos/${t}-entrar.png`, fullPage: true });
   await entrar(page);
-  await page.getByRole('heading', { name: 'Início' }).waitFor();
+  await page.getByRole('heading', { name: /^Olá/ }).waitFor();
   await page.screenshot({ path: `test-results/fotos/${t}-inicio.png`, fullPage: true });
   await page.getByRole('link', { name: 'Ajustes' }).first().click();
   await page.getByRole('heading', { name: 'Ajustes' }).waitFor();

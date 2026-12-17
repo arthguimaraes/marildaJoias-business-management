@@ -16,7 +16,7 @@ const FOTO = {
 async function abrir(pagina: Page, caminho: string, catalogo = new CatalogoSimulado()) {
   await simularSupabase(pagina, { catalogo });
   await entrar(pagina);
-  await expect(pagina.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(pagina.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await pagina.goto(caminho);
   return catalogo;
 }
@@ -28,6 +28,7 @@ test.describe('produtos', () => {
     await entrar(page);
     // Orçamento de toques (6.4): Produtos → Cadastrar produto → categoria → divisão → Salvar.
     await irPara(page, 'Produtos');
+    await expect(page.getByRole('heading', { name: 'Produtos', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Cadastrar produto' }).first().click();
     await expect(page.getByRole('heading', { name: 'Cadastrar produto' })).toBeVisible();
     await semFalhasAxe(page);

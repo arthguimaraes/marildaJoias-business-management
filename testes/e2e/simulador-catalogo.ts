@@ -243,6 +243,26 @@ export class CatalogoSimulado {
           resumo: { total_comprado: minhas.filter((v) => v.tipo === 'venda').reduce((t, v) => t + (v.total as number), 0), quantidade: minhas.filter((v) => v.tipo === 'venda').length, ultima_compra: (minhas.find((v) => v.tipo === 'venda')?.data_venda as string | undefined) ?? null },
         });
       }
+      case 'painel_inicial': {
+        const vendas = this.vendas.filter((v) => v.tipo === 'venda' && v.status !== 'cancelada');
+        const soma = (l: Record<string, unknown>[], k: string) => l.reduce((t, v) => t + (v[k] as number), 0);
+        const hoje = vendas.filter((v) => v.data_venda === '2026-12-17');
+        const mes = vendas.filter((v) => String(v.data_venda).startsWith('2026-12'));
+        const parcelas = this.clientes.flatMap((c) => this.parcelasDe(c.id).map((p) => ({ ...p, cliente_id: c.id, cliente: c.nome })));
+        return ok({
+          hoje: '2026-12-17',
+          vendido_hoje: { valor: soma(hoje, 'total'), quantidade: hoje.length },
+          vendido_mes: { valor: soma(mes, 'total'), quantidade: mes.length, recebido: soma(mes, 'pago') },
+          a_receber: { total: parcelas.reduce((t, p) => t + p.pendente, 0), atrasado: parcelas.filter((p) => p.vencimento < '2026-12-17').reduce((t, p) => t + p.pendente, 0) },
+          totais: { clientes: this.clientes.length, produtos: this.produtos.length },
+          receber_agora: parcelas.filter((p) => p.pendente > 0 && p.vencimento <= '2026-12-24').slice(0, 5)
+            .map((p) => ({ venda_id: p.venda_id, cliente_id: p.cliente_id, cliente: p.cliente, vencimento: p.vencimento, valor: p.pendente, numero: p.numero })),
+          ultimas_vendas: vendas.slice(0, 5).map((v) => ({ id: v.id, numero: v.numero, data_venda: v.data_venda, cliente: v.cliente ?? null, total: v.total, saldo: v.saldo, status: v.status })),
+          avisos: { acabando: this.produtos.filter((p) => p.quantidade > 0 && p.estoque_minimo !== null && p.quantidade <= p.estoque_minimo).length, acabou: this.produtos.filter((p) => p.quantidade === 0).length },
+          mais_vendidos: [],
+          tem_vendas: vendas.length > 0,
+        });
+      }
       case 'a_receber': {
         return ok(this.clientes.flatMap((c) => this.parcelasDe(c.id).map((p) => ({ ...p, cliente_id: c.id, cliente: c.nome, telefone: c.whatsapp ?? c.telefone }))));
       }

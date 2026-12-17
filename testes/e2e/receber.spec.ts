@@ -13,7 +13,7 @@ async function comDivida(pagina: Page) {
   c.divida(ana, [{ vencimento: '2026-01-10', valor: 5000 }, { vencimento: '2030-01-10', valor: 5000 }]);
   await simularSupabase(pagina, { catalogo: c });
   await entrar(pagina);
-  await expect(pagina.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(pagina.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   return { c, ana };
 }
 
@@ -93,7 +93,8 @@ test.describe('a receber', () => {
     test.skip(info.project.name !== 'chromium-390', 'só no celular');
     await comDivida(page);
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mais' }).click();
-    await page.getByRole('link', { name: 'A receber' }).click();
+    await expect(page.getByRole('heading', { name: 'Mais', level: 1 })).toBeVisible();
+    await page.getByRole('link', { name: 'A receber', exact: true }).locator('visible=true').first().click();
     await expect(page.getByRole('heading', { name: 'A receber' })).toBeVisible();
   });
 });

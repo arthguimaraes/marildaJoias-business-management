@@ -12,7 +12,7 @@ async function vendaFeita(pagina: Page) {
   c.produto('Anel solitário prata', { quantidade: 3, preco_venda: 10000 });
   await simularSupabase(pagina, { catalogo: c });
   await entrar(pagina);
-  await expect(pagina.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await expect(pagina.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await pagina.goto('/vendas/nova');
   await pagina.getByLabel('Buscar peça').fill('Anel');
   await pagina.getByRole('button', { name: /Anel/ }).first().click();
