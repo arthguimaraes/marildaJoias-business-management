@@ -34,6 +34,7 @@ const AReceber = lazy(() => import('../modulos/receber/AReceber').then((m) => ({
 const ReceberPagamento = lazy(() => import('../modulos/receber/ReceberPagamento').then((m) => ({ default: m.ReceberPagamento })));
 const SaldoAnterior = lazy(() => import('../modulos/receber/SaldoAnterior').then((m) => ({ default: m.SaldoAnterior })));
 const Mais = lazy(() => import('../modulos/mais/Mais').then((m) => ({ default: m.Mais })));
+const Financeiro = lazy(() => import('../modulos/financeiro/Financeiro').then((m) => ({ default: m.Financeiro })));
 const CorrigirVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.CorrigirVenda })));
 const VendaSalva = lazy(() => import('../modulos/vendas/VendaSalva').then((m) => ({ default: m.VendaSalva })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
@@ -98,6 +99,8 @@ export function Rotas() {
             <Route path="ajustes/copia" element={<CopiaSeguranca />} />
             <Route path="ajustes/loja" element={<Loja />} />
             <Route path="ajustes/diagnostico" element={<SoSuporte><Diagnostico /></SoSuporte>} />
+            <Route path="financeiro" element={<Financeiro />} />
+            <Route path="relatorios" element={<Financeiro />} />
           </Route>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

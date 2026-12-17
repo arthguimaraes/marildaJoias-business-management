@@ -15,6 +15,7 @@ const PRINCIPAIS: ItemMenu[] = [
   { para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true },
   { para: '/vendas', rotulo: 'Vendas', icone: 'vendas', tour: 'menu-vendas' },
   { para: '/a-receber', rotulo: 'A receber', icone: 'receber', tour: 'menu-receber' },
+  { para: '/financeiro', rotulo: 'Financeiro', icone: 'financeiro', tour: 'menu-financeiro' },
   { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'menu-clientes' },
   { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'menu-produtos' },
 ];
@@ -29,6 +30,7 @@ const INFERIOR: ItemMenu[] = [
 export const MAIS: ItemMenu[] = [
   { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'mais-clientes' },
   { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'mais-produtos' },
+  { para: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios', tour: 'mais-relatorios' },
   { para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'mais-ajustes' },
 ];
 const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
