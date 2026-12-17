@@ -17,3 +17,4 @@ export { Esqueleto } from './Esqueleto';
 export { BarraSimples } from './BarraSimples';
 export { Pagina } from './Pagina';
 export { Icone } from './Icone';
+export { SeletorPeriodo, usePeriodo } from './SeletorPeriodo';

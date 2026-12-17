@@ -90,6 +90,16 @@ const MENSAGENS: Record<string, string> = {
   ARQUIVO_GRANDE: 'Esta planilha tem mais de 5 MB. Divida em partes menores e importe uma de cada vez.',
   PLANILHA_SEM_CABECALHO: 'Não encontrei os nomes das colunas na primeira linha. Baixe o modelo e use a mesma primeira linha.',
   PLANILHA_SEM_LINHAS: 'A planilha não tem nenhuma linha para importar. Preencha abaixo do cabeçalho e tente de novo.',
+  // Financeiro, devoluções e relatórios (Fase 5)
+  DESCRICAO_INVALIDA: 'Escreva o que é este lançamento, com até 200 letras.',
+  LANCAMENTO_EXCLUIDO: 'Este lançamento já foi excluído. Volte para a lista.',
+  PAGAMENTO_FUTURO: 'A data de pagamento não pode ser depois de hoje.',
+  MOTIVO_INVALIDO: 'Escolha o motivo da devolução.',
+  VENDA_SEM_ITENS: 'Marque pelo menos uma peça para devolver.',
+  DEVOLUCAO_ACIMA_DO_VENDIDO: 'A quantidade passa do que ainda pode ser devolvido nesta venda. Confira e tente de novo.',
+  TROCA_JA_VINCULADA: 'Esta troca já foi usada em outra venda.',
+  TROCA_INVALIDA: 'Não consegui ligar esta troca à venda nova. Confira a cliente da venda.',
+  PERIODO_INVALIDO: 'A data inicial precisa ser antes da final.',
 };
 
 const GENERICA = 'Não consegui salvar agora. Seus dados continuam na tela. Toque em "Tentar de novo".';
