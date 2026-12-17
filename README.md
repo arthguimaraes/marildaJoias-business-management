@@ -3,7 +3,8 @@
 [![CI](https://github.com/arthguimaraes/marildaJoias-business-management/actions/workflows/ci.yml/badge.svg)](https://github.com/arthguimaraes/marildaJoias-business-management/actions/workflows/ci.yml)
 [![Banco de desenvolvimento](https://github.com/arthguimaraes/marildaJoias-business-management/actions/workflows/banco-dev.yml/badge.svg)](https://github.com/arthguimaraes/marildaJoias-business-management/actions/workflows/banco-dev.yml)
 
-Sistema de gestão para uma loja de **joias**. 
+Sistema de gestão para uma loja de **joias e óculos de sol**. Ele substitui a agenda de papel
+onde hoje se anotam vendas, clientes, produtos e pagamentos.
 
 No notebook, é um **aplicativo do Windows** instalado por `.exe`. No celular, é um **aplicativo
 instalado pela web** (PWA). Os dois abrem o mesmo sistema e os mesmos dados.
