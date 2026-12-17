@@ -36,6 +36,13 @@ describe('estrutura de acesso (13.2)', () => {
     expect(r.rows).toEqual([]);
   });
 
+  it('anon não tem privilégio nenhum em tabelas e visões', async () => {
+    const r = await db.query<{ t: string }>(
+      `select table_name as t from information_schema.role_table_grants where grantee = 'anon'`,
+    );
+    expect(r.rows).toEqual([]);
+  });
+
   it('privado.operacoes não é legível pelo navegador', async () => {
     const { authUserId } = await criarPerfil(db, 'dona');
     await expect(comoNavegador(db, authUserId, () => db.query('select * from privado.operacoes'))).rejects.toThrow(/permission denied/);
