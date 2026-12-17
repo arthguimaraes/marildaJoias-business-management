@@ -31,6 +31,6 @@ with novos (codigo, nome, categoria, preco_venda, preco_custo, qtd, minimo, tama
 )
 insert into public.movimentos_estoque (produto_id, tipo, quantidade, custo_unitario, motivo, criado_por)
 select i.id, 'estoque_inicial', n.qtd, n.preco_custo, 'Produto de teste',
-       (select id from public.perfis where auth_user_id = 'c8791f13-fd36-4023-8fc6-cbbfa59e38fa')
+       (select id from public.perfis where papel = 'suporte' order by criado_em limit 1)
 from inseridos i join novos n on n.codigo = i.codigo
 where n.qtd > 0;

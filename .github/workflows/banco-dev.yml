@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - name: Ligar ao projeto de desenvolvimento
         run: supabase link --project-ref "$SUPABASE_PROJETO_DEV" --password "$SUPABASE_DB_PASSWORD"
       - name: Migrações pendentes
