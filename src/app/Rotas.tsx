@@ -7,6 +7,7 @@ import { useSessao } from '../servicos/sessao';
 import { Moldura } from './Moldura';
 
 // Divisão por rota (18.4).
+const CopiaSeguranca = lazy(() => import('../modulos/ajustes/CopiaSeguranca').then((m) => ({ default: m.CopiaSeguranca })));
 const Entrar = lazy(() => import('../modulos/acesso/Entrar').then((m) => ({ default: m.Entrar })));
 const EsqueciSenha = lazy(() => import('../modulos/acesso/EsqueciSenha').then((m) => ({ default: m.EsqueciSenha })));
 const SemPerfil = lazy(() => import('../modulos/acesso/SemPerfil').then((m) => ({ default: m.SemPerfil })));
@@ -90,6 +91,7 @@ export function Rotas() {
             <Route path="ajustes/categorias" element={<Categorias />} />
             <Route path="ajustes/fornecedores" element={<Fornecedores />} />
             <Route path="ajustes/formas" element={<FormasPagamento />} />
+            <Route path="ajustes/copia" element={<CopiaSeguranca />} />
             <Route path="ajustes/loja" element={<Loja />} />
             <Route path="ajustes/diagnostico" element={<SoSuporte><Diagnostico /></SoSuporte>} />
           </Route>

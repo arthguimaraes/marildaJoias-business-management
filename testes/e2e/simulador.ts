@@ -11,6 +11,8 @@ export interface Simulacao {
   senhaCerta?: string;
   perfil?: { id: string; nome: string; papel: 'dona' | 'suporte' } | null;
   catalogo?: CatalogoSimulado;
+  /** Resposta de situacao_backup (14.9). */
+  backup?: unknown;
 }
 
 // Quadrado de 1 px em PNG, para as fotos servidas pelo simulador.
@@ -56,6 +58,9 @@ export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<
         contagens: { produtos: 0, clientes: 0, vendas: 0, recebimentos: 0, movimentos_estoque: 0 },
         ultimo_backup: null, integridade_total: 0, integridade_problemas: [],
       });
+    }
+    if (url.pathname === '/rest/v1/rpc/situacao_backup') {
+      return json(route, 200, s.backup ?? { hoje: '2026-12-17', ultimo_verificado: null, em_andamento: false, historico: [] });
     }
     if (url.pathname.startsWith('/storage/v1/object/public/')) {
       return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL });

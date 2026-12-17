@@ -73,6 +73,8 @@ const MENSAGENS: Record<string, string> = {
   ANIVERSARIO_INVALIDO: 'Confira o aniversário: esse dia não existe nesse mês.',
   FOTO_FALHOU: 'Não consegui enviar a foto. O produto continua salvo. Toque em "Tentar de novo".',
   FOTO_INVALIDA: 'Não consegui enviar a foto. O produto continua salvo. Toque em "Tentar de novo".',
+  BACKUP_PEDIDO_RECENTE: 'Uma cópia foi pedida há pouco. Espere uma hora para pedir outra.',
+  BACKUP_NAO_ACIONADO: 'Não consegui começar a cópia agora. Seus dados continuam no sistema. Toque em "Tentar de novo".',
   FOTO_FORMATO: 'Esta foto não pôde ser aberta. Escolha uma foto em JPEG, PNG ou WebP.',
 };
 

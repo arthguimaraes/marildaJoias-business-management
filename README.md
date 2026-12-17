@@ -38,7 +38,7 @@ instalado pela web** (PWA). Os dois abrem o mesmo sistema e os mesmos dados.
 | 0 · Fundação | Repositório, CI, banco, login, moldura, componentes, PWA e instalador `.exe` | 🔨 Em andamento |
 | 1 · Catálogo e clientes | Produtos, estoque, fotos, cadastro em série, clientes | 🔨 Em andamento |
 | 2 · Vendas e A receber | Vendas, parcelas, recebimentos, cancelamento, Início | ⏳ |
-| 3 · Backup e restauração | Cópia verificada a cada 3 dias, restauração ensaiada | ⏳ |
+| 3 · Backup e restauração | Cópia verificada a cada 3 dias, restauração ensaiada | 🔧 código pronto, falta configurar (docs/operacao/backup.md) |
 | 4 · Importação | Planilhas de produtos e clientes | ⏳ |
 | 5 · Financeiro e relatórios | Vendido, recebido, lucro estimado, trocas | ⏳ |
 | 6 · Ajuda e tutoriais | Central de ajuda e tutoriais sobre a tela real | ⏳ |

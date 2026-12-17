@@ -45,6 +45,7 @@ export function Ajustes() {
           <Link to="/ajustes/categorias" className="botao-link" data-tour="ajustes-categorias">Categorias</Link>
           <Link to="/ajustes/formas" className="botao-link" data-tour="ajustes-formas">Formas de pagamento</Link>
           <Link to="/ajustes/fornecedores" className="botao-link" data-tour="ajustes-fornecedores">Fornecedores</Link>
+          <Link to="/ajustes/copia" className="botao-link" data-tour="ajustes-copia">Cópia de segurança</Link>
         </div>
       </section>
 

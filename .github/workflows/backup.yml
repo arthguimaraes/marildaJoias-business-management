@@ -1,0 +1,67 @@
+# Cópia de segurança conferida (MASTER_SPECIFICATION 14.3 e 14.4).
+# Disparada pela função agendada do Worker (06:17 UTC) e pelo botão "Fazer uma cópia agora".
+# O agendamento abaixo é a segunda linha de defesa, caso o Worker falhe.
+name: backup
+
+on:
+  schedule:
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "automatico, manual ou antes_de_atualizacao"
+        required: true
+        default: automatico
+        type: choice
+        options: [automatico, manual, antes_de_atualizacao]
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  copiar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      teste:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar cliente PostgreSQL 17 e age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Fazer, conferir e guardar a cópia
+        env:
+          BANCO_URL: ${{ secrets.BACKUP_BANCO_URL }}
+          TESTE_URL: postgresql://postgres:teste@localhost:5432/postgres
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          FOTOS_S3_ENDPOINT: ${{ secrets.FOTOS_S3_ENDPOINT }}
+          FOTOS_ACCESS_KEY_ID: ${{ secrets.FOTOS_ACCESS_KEY_ID }}
+          FOTOS_SECRET_ACCESS_KEY: ${{ secrets.FOTOS_SECRET_ACCESS_KEY }}
+          FOTOS_BUCKET: fotos
+          MONITOR_URL: ${{ secrets.HEALTHCHECKS_URL }}
+          MOTIVO: ${{ inputs.motivo || 'automatico' }}
+          INTERVALO_BACKUP_DIAS: ${{ vars.INTERVALO_BACKUP_DIAS || '3' }}
+          VERSAO: ${{ github.sha }}
+        run: bash scripts/backup/copiar.sh

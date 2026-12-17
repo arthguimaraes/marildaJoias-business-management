@@ -7,7 +7,7 @@ export default defineConfig({
       {
         test: {
           name: 'dominio',
-          include: ['src/dominio/**/*.test.ts'],
+          include: ['src/dominio/**/*.test.ts', 'scripts/**/*.test.mjs', 'worker/**/*.test.ts'],
           environment: 'node',
         },
       },
