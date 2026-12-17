@@ -36,7 +36,7 @@ instalado pela web** (PWA). Os dois abrem o mesmo sistema e os mesmos dados.
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 · Fundação | Repositório, CI, banco, login, moldura, componentes, PWA e instalador `.exe` | 🔨 Em andamento |
-| 1 · Catálogo e clientes | Produtos, estoque, fotos, cadastro em série, clientes | ⏳ |
+| 1 · Catálogo e clientes | Produtos, estoque, fotos, cadastro em série, clientes | 🔨 Em andamento |
 | 2 · Vendas e A receber | Vendas, parcelas, recebimentos, cancelamento, Início | ⏳ |
 | 3 · Backup e restauração | Cópia verificada a cada 3 dias, restauração ensaiada | ⏳ |
 | 4 · Importação | Planilhas de produtos e clientes | ⏳ |
@@ -55,6 +55,18 @@ instalado pela web** (PWA). Os dois abrem o mesmo sistema e os mesmos dados.
 - ✅ PWA instalável, publicado em [loja-teste.aguimaraessm.workers.dev](https://loja-teste.aguimaraessm.workers.dev)
 - ✅ Aplicativo para Windows (`.exe`, 2,9 MB), instalado, aberto e fechado sem sobrar processos no CI
 - ⏳ Medição no notebook real ([roteiro](docs/desempenho.md))
+
+**Já pronto na Fase 1:**
+
+- ✅ Produtos: cadastrar, editar, duplicar, "cadastrar outro parecido", arquivar e excluir quando sem uso
+- ✅ Busca sem acento, por partes de palavras em qualquer ordem; filtros Acabando, Acabou e Arquivados
+- ✅ Estoque só por movimentos: chegou mais, perdi ou quebrou, contagem; histórico em frases
+- ✅ Cadastro em série, com foto em segundo plano e "Tentar de novo"
+- ✅ Foto reduzida no aparelho (WebP, ou JPEG no Safari) com miniatura
+- ✅ Clientes: cadastrar, buscar por nome ou telefone, arquivar, aviso de cadastro repetido
+- ✅ Categorias em dois níveis e fornecedores, em Ajustes
+- ✅ Auditoria de mudança de preço, exclusão e ajustes grandes de estoque
+- ⏳ Medição no notebook real e teste de foto em iPhone, Android e notebook
 
 ## Arquitetura
 

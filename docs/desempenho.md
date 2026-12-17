@@ -34,6 +34,42 @@ Duas situações, como pede 20.2: **A** = aplicativo `.exe` sozinho; **B** = sis
 | CPU com a tela parada | < 1% | 3% | não medido | não medido |
 | Processos depois de fechar | 0 | 0 | não medido | — |
 
+## Fase 1
+
+### Arquivos (CI, gzip, 17/12/2026)
+| Item | Limite | Medido |
+|---|---|---|
+| JavaScript para abrir o Início | 180 KB | 123,4 KB |
+| CSS total | 25 KB | 5,1 KB |
+| Maior tela da fase (Cadastrar cliente) | 40 KB | 3,0 KB |
+
+### Banco com 5.000 produtos e 5.000 clientes (PostgreSQL 16 local, 15 chamadas cada, 17/12/2026)
+Só o tempo do banco, sem rede. Serve para ver se a função é o gargalo; a meta de 18.2 (busca ≤ 500 ms após
+a última tecla, já com a espera de 200 ms) inclui a rede e é medida no perfil Real.
+
+| Chamada | Mediana | p75 | Pior |
+|---|---|---|---|
+| Lista de produtos, primeira página (30) | 2,2 ms | 2,9 ms | 5,9 ms |
+| Busca "solit 16" | 32 ms | 50 ms | 67 ms |
+| Busca "coracao prata" | 81 ms | 89 ms | 99 ms |
+| Busca sem resultado | 79 ms | 88 ms | 102 ms |
+| Filtro "Acabou" | 1,8 ms | 2,0 ms | 2,5 ms |
+| Lista de clientes | 2,4 ms | 2,7 ms | 4,2 ms |
+| Busca de cliente "souza 49" | 31 ms | 32 ms | 35 ms |
+| Clientes "Com valor a receber" (sem vendas ainda) | 143 ms | 145 ms | 169 ms |
+
+A busca percorre todos os produtos (as palavras soltas, em qualquer ordem, não usam o índice de trigramas).
+Com 5.000 produtos fica abaixo de 100 ms; o filtro "Com valor a receber" calcula o saldo de cada cliente e
+será revisto na Fase 2, quando houver vendas.
+
+### Perfil Real: notebook da dona
+| Medida | Meta | Limite | A (aplicativo) | B (navegador) |
+|---|---|---|---|---|
+| Busca de produto após a última tecla | ≤ 500 ms | 800 ms | não medido | não medido |
+| Primeira página da lista de produtos | ≤ 500 ms | 800 ms | não medido | não medido |
+| 20 peças em série (critério da Fase 1) | ≤ 7 min | — | não medido | não medido |
+| Digitar enquanto a foto sobe | ≤ 50 ms por tecla | 100 ms | não medido | não medido |
+
 ## Roteiro de medição no notebook (22.5, versão da Fase 0)
 
 Faça 3 vezes e anote a mediana. Feche os outros programas que não costumam ficar abertos.
