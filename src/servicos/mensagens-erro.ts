@@ -24,6 +24,43 @@ const MENSAGENS: Record<string, string> = {
   FORNECEDOR_INVALIDO: 'Escolha o fornecedor de novo.',
   CODIGO_REPETIDO: 'Já existe um produto com este código. Escolha outro ou deixe em branco para o sistema criar.',
   PRODUTO_COM_HISTORICO: 'Este produto já tem movimentos e não pode ser excluído. Você pode arquivá-lo.',
+  // Vendas e recebimentos (Fase 2)
+  SEM_ESTOQUE: 'Acabou o estoque de uma das peças. Confira a quantidade ou confirme que a peça está aqui.',
+  TOTAL_MUDOU: 'O total mudou enquanto você registrava. Confira o novo total antes de salvar.',
+  PAGAMENTO_NAO_FECHA: 'O que foi pago mais as parcelas precisa dar o total da venda.',
+  PAGAMENTO_INVALIDO: 'Confira os valores do pagamento.',
+  PARCELAS_INVALIDAS: 'Confira as parcelas: cada uma precisa ter um valor.',
+  VENCIMENTO_INVALIDO: 'Escolha uma data de vencimento depois da venda e das parcelas já pagas.',
+  SOMA_DIFERENTE: 'As parcelas precisam somar o que falta receber.',
+  CLIENTE_OBRIGATORIO: 'Para deixar valor a receber, escolha a cliente.',
+  CLIENTE_INVALIDO: 'Não encontramos essa cliente. Escolha de novo.',
+  CLIENTE_COM_CREDITO: 'Esta venda usou crédito da cliente, então a cliente não pode ser trocada.',
+  CREDITO_SEM_CLIENTE: 'Para guardar como crédito, a venda precisa ter cliente.',
+  CREDITO_INSUFICIENTE: 'A cliente não tem crédito suficiente para esse valor.',
+  DESCONTO_INVALIDO: 'O desconto não pode passar do valor da venda.',
+  DESCRICAO_OBRIGATORIA: 'Escreva o nome da peça.',
+  ITENS_INVALIDOS: 'Coloque pelo menos uma peça na venda.',
+  DATA_FUTURA: 'A data não pode ser depois de hoje.',
+  DATA_INVALIDA: 'Confira a data.',
+  DESTINO_OBRIGATORIO: 'Escolha o que fazer com o valor já pago.',
+  FORMA_INVALIDA: 'Escolha uma forma de pagamento.',
+  FORMA_REPETIDA: 'Já existe uma forma de pagamento com esse nome.',
+  TAXA_INVALIDA: 'A taxa precisa ficar entre 0% e 50%.',
+  TIPO_INVALIDO: 'Escolha o tipo da forma de pagamento.',
+  ALERTA_INVALIDO: 'O aviso de desconto precisa ficar entre 1% e 100%.',
+  MENSAGEM_VAZIA: 'Escreva as mensagens de cobrança e de comprovante.',
+  VALOR_INVALIDO: 'Escreva um valor maior que zero.',
+  VALOR_ACIMA_DO_SALDO: 'O valor é maior do que falta receber.',
+  NADA_A_RECEBER: 'Esta venda já está paga.',
+  JA_ANULADO: 'Este pagamento já foi anulado.',
+  NAO_E_RECEBIMENTO: 'Só dá para anular pagamentos recebidos.',
+  NAO_E_VENDA: 'Só dá para corrigir vendas.',
+  PRAZO_DESFAZER_PASSOU: 'Já passou uma hora. Para desfazer agora, use "Cancelar venda".',
+  PRODUTO_ARQUIVADO: 'Esta peça está arquivada. Desarquive para vender.',
+  PRODUTO_INVALIDO: 'Não encontramos uma das peças. Escolha de novo.',
+  VENDA_CANCELADA: 'Esta venda está cancelada.',
+  VENDA_JA_CANCELADA: 'Esta venda já foi cancelada.',
+  VENDA_COM_DEVOLUCAO: 'Esta venda tem devolução, então não pode ser cancelada inteira.',
   ESTOQUE_MUDOU: 'A quantidade desta peça mudou enquanto você conferia. Confira de novo.',
   ESTOQUE_INSUFICIENTE: 'Não há tantas peças em estoque. Confira a quantidade.',
   MOTIVO_OBRIGATORIO: 'Conte o que aconteceu. Exemplo: quebrou, perdi, veio com defeito.',
@@ -48,7 +85,8 @@ export function mensagemDeErro(codigo: string, tipo: 'gravar' | 'ler' = 'gravar'
 
 /** Erro com código, vindo do banco, do login ou da rede. */
 export class ErroApp extends Error {
-  constructor(readonly codigo: string, detalhe?: string) {
+  /** detalhes: o JSON que o banco manda junto (ex.: SEM_ESTOQUE lista as peças; TOTAL_MUDOU traz o total novo). */
+  constructor(readonly codigo: string, detalhe?: string, readonly detalhes?: unknown) {
     super(detalhe ?? codigo);
     this.name = 'ErroApp';
   }

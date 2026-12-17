@@ -40,9 +40,19 @@ export const banco = new PostgrestClient(`${ambiente.supabaseUrl}/rest/v1`, {
 export async function rpc<T>(nome: string, args: Record<string, unknown> = {}, sinal?: AbortSignal): Promise<T> {
   let consulta = banco.rpc(nome, args);
   if (sinal) consulta = consulta.abortSignal(sinal);
-  const resposta: { data: unknown; error: { message: string } | null } = await consulta;
-  if (resposta.error) throw new ErroApp(codigoDoErro(resposta.error), resposta.error.message);
+  const resposta: { data: unknown; error: { message: string; details?: string | null } | null } = await consulta;
+  if (resposta.error) throw new ErroApp(codigoDoErro(resposta.error), resposta.error.message, lerDetalhes(resposta.error.details));
   return resposta.data as T;
 }
 
 export type { Session };
+
+/** O banco manda os detalhes como texto JSON; texto que não é JSON fica de fora. */
+export function lerDetalhes(texto: string | null | undefined): unknown {
+  if (!texto) return undefined;
+  try {
+    return JSON.parse(texto) as unknown;
+  } catch {
+    return undefined; // detalhe livre do PostgreSQL, sem uso para a tela
+  }
+}
