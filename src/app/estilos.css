@@ -96,3 +96,20 @@ dialog::backdrop { background: rgb(36 27 46 / 0.45); }
 .botao-link:hover { background: var(--color-marca-suave); }
 .botao-link.principal { min-height: 3.5rem; background: var(--color-marca); color: #fff; }
 .botao-link.principal:hover { background: var(--color-marca-forte); }
+
+/* Hover dos botões: leve elevação ao passar o mouse e afundar ao clicar.
+   Só transform em transição, 120 ms (5.3); desligado com prefers-reduced-motion pela regra acima.
+   Só em aparelhos com mouse, para não "grudar" no toque do celular. */
+:where(button, .botao-link, [role='button']) {
+  transition: transform 120ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button, .botao-link, [role='button']):where(:not(:disabled, [aria-disabled='true'])):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgb(36 27 46 / 0.12);
+  }
+}
+:where(button, .botao-link, [role='button']):where(:not(:disabled, [aria-disabled='true'])):active {
+  transform: translateY(0);
+  box-shadow: none;
+}
