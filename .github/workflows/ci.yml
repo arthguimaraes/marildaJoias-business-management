@@ -49,7 +49,7 @@ jobs:
       - run: npm ci
       - run: npm run build -- --mode e2e
       - name: LCP ≤ 3 s (limite de 18.2) e acessibilidade 100
-        run: npx --yes @lhci/cli@0.15.x autorun
+        run: npx --yes @lhci/cli@0.17.0 autorun
       - uses: actions/upload-artifact@v4
         if: always()
         with:
