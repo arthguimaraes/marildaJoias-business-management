@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { CatalogoSimulado, entrar, semRolagemHorizontal, simularSupabase } from './simulador';
+import { CatalogoSimulado, entrar, irPara, semRolagemHorizontal, simularSupabase } from './simulador';
 
 async function semFalhasAxe(pagina: Page) {
   const r = await new AxeBuilder({ page: pagina }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -27,7 +27,7 @@ test.describe('produtos', () => {
     await simularSupabase(page, { catalogo: c });
     await entrar(page);
     // Orçamento de toques (6.4): Produtos → Cadastrar produto → categoria → divisão → Salvar.
-    await page.getByRole('link', { name: 'Produtos' }).first().click();
+    await irPara(page, 'Produtos');
     await page.getByRole('link', { name: 'Cadastrar produto' }).first().click();
     await expect(page.getByRole('heading', { name: 'Cadastrar produto' })).toBeVisible();
     await semFalhasAxe(page);
@@ -42,7 +42,7 @@ test.describe('produtos', () => {
     await page.getByRole('link', { name: 'Ver produto' }).click();
     await expect(page.getByText('2 em estoque')).toBeVisible();
     await expect(page.getByText(/Cadastrado com 2 peças · ficaram 2/)).toBeVisible();
-    await page.getByRole('link', { name: 'Produtos' }).first().click();
+    await irPara(page, 'Produtos');
     await page.getByLabel('Buscar produto').fill('SOLITARIO');
     await expect(page.getByRole('link', { name: /Anel Solitário/ })).toBeVisible();
     expect(await semRolagemHorizontal(page)).toBe(true);
@@ -66,10 +66,10 @@ test.describe('produtos', () => {
     await expect(page.getByRole('dialog', { name: 'Sair sem salvar?' })).toBeVisible();
     await page.getByRole('button', { name: 'Continuar preenchendo' }).click();
     await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Brinco');
-    await page.getByRole('link', { name: 'Clientes' }).first().click();
+    await page.getByRole('link', { name: 'Vendas' }).locator('visible=true').first().click();
     await expect(page.getByRole('dialog', { name: 'Sair sem salvar?' })).toBeVisible();
     await page.getByRole('button', { name: 'Sair sem salvar' }).click();
-    await expect(page.getByRole('heading', { name: 'Clientes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vendas' })).toBeVisible();
   });
 
   test('filtros Acabando e Acabou seguem a RN-12 (CA-07) e ficam no endereço', async ({ page }) => {

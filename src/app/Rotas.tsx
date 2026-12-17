@@ -25,6 +25,10 @@ const Fornecedores = lazy(() => import('../modulos/ajustes/Fornecedores').then((
 const NovaVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.NovaVenda })));
 const ListaVendas = lazy(() => import('../modulos/vendas/ListaVendas').then((m) => ({ default: m.ListaVendas })));
 const DetalheVenda = lazy(() => import('../modulos/vendas/DetalheVenda').then((m) => ({ default: m.DetalheVenda })));
+const AReceber = lazy(() => import('../modulos/receber/AReceber').then((m) => ({ default: m.AReceber })));
+const ReceberPagamento = lazy(() => import('../modulos/receber/ReceberPagamento').then((m) => ({ default: m.ReceberPagamento })));
+const SaldoAnterior = lazy(() => import('../modulos/receber/SaldoAnterior').then((m) => ({ default: m.SaldoAnterior })));
+const Mais = lazy(() => import('../modulos/mais/Mais').then((m) => ({ default: m.Mais })));
 const CorrigirVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.CorrigirVenda })));
 const VendaSalva = lazy(() => import('../modulos/vendas/VendaSalva').then((m) => ({ default: m.VendaSalva })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
@@ -76,6 +80,10 @@ export function Rotas() {
             <Route path="vendas/:id/corrigir" element={<CorrigirVenda />} />
             <Route path="vendas/nova" element={<NovaVenda />} />
             <Route path="vendas/:id/salva" element={<VendaSalva />} />
+            <Route path="a-receber" element={<AReceber />} />
+            <Route path="a-receber/divida-antiga" element={<SaldoAnterior />} />
+            <Route path="receber/:clienteId" element={<ReceberPagamento />} />
+            <Route path="mais" element={<Mais />} />
             <Route path="ajustes" element={<Ajustes />} />
             <Route path="ajustes/categorias" element={<Categorias />} />
             <Route path="ajustes/fornecedores" element={<Fornecedores />} />

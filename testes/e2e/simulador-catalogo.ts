@@ -64,6 +64,22 @@ export class CatalogoSimulado {
     return r;
   }
 
+  cliente(nome: string, telefone: string | null = '48999990000'): Cliente {
+    const c: Cliente = { id: `c${String(this.clientes.length + 1)}`, nome, telefone, whatsapp: telefone, email: null, aniversario_dia: null,
+      aniversario_mes: null, aniversario_ano: null, endereco: null, observacoes: null, aceita_mensagens: true, ativo: true, criado_em: '2026-12-01T12:00:00Z' };
+    this.clientes.push(c);
+    return c;
+  }
+
+  /** Dívida antiga já anotada, com parcelas nos vencimentos dados. */
+  divida(cliente: Cliente, parcelas: { vencimento: string; valor: number }[]): void {
+    const total = parcelas.reduce((t, p) => t + p.valor, 0);
+    const id = `v${String(this.numeroVenda)}`;
+    this.vendas.unshift({ id, numero: this.numeroVenda++, tipo: 'saldo_anterior', cliente_id: cliente.id, cliente: cliente.nome, data_venda: '2026-11-01',
+      criado_em: '2026-11-01T12:00:00Z', status: 'concluida', total, pago: 0, saldo: total, itens: [], recebimentos: [], observacoes: null,
+      parcelas: parcelas.map((p, n) => ({ numero: n + 1, vencimento: p.vencimento, valor: p.valor, pendente: p.valor })) });
+  }
+
   produto(nome: string, dados: Partial<Produto> = {}): Produto {
     const id = `p${String(this.seq)}`;
     const p: Produto = {
@@ -215,8 +231,56 @@ export class CatalogoSimulado {
       });
       case 'ficha_cliente': {
         const c = this.clientes.find((x) => x.id === s('p_id'));
-        return c ? ok({ ...c, saldo: 0, credito: this.creditos.get(c.id) ?? 0 }) : erro('NAO_ENCONTRADO');
+        if (!c) return erro('NAO_ENCONTRADO');
+        const minhas = this.vendas.filter((v) => v.cliente_id === c.id && v.status !== 'cancelada');
+        const parcelas = this.parcelasDe(c.id);
+        const hoje = new Date().toISOString().slice(0, 10);
+        return ok({
+          ...c, saldo: parcelas.reduce((t, p) => t + p.pendente, 0), credito: this.creditos.get(c.id) ?? 0,
+          atrasado: parcelas.filter((p) => p.vencimento < hoje).reduce((t, p) => t + p.pendente, 0),
+          parcelas: parcelas.map((p) => ({ ...p, valor: p.pendente })),
+          compras: minhas.map((v) => ({ id: v.id, numero: v.numero, tipo: v.tipo, data_venda: v.data_venda, total: v.total, saldo: v.saldo, status: v.status, corrigida: false, pecas: (v.itens as unknown[]).length })),
+          resumo: { total_comprado: minhas.filter((v) => v.tipo === 'venda').reduce((t, v) => t + (v.total as number), 0), quantidade: minhas.filter((v) => v.tipo === 'venda').length, ultima_compra: (minhas.find((v) => v.tipo === 'venda')?.data_venda as string | undefined) ?? null },
+        });
       }
+      case 'a_receber': {
+        return ok(this.clientes.flatMap((c) => this.parcelasDe(c.id).map((p) => ({ ...p, cliente_id: c.id, cliente: c.nome, telefone: c.whatsapp ?? c.telefone }))));
+      }
+      case 'registrar_recebimento': return this.idem(chave, () => {
+        const valor = a.p_valor as number;
+        const abertas = this.parcelasDe(s('p_cliente') ?? '').filter((p) => !s('p_venda') || p.venda_id === s('p_venda'));
+        const saldo = abertas.reduce((t, p) => t + p.pendente, 0);
+        if (valor <= 0) return erro('VALOR_INVALIDO');
+        if (valor > saldo) return erro('VALOR_ACIMA_DO_SALDO', { saldo });
+        const distribuicao: { venda_id: string; numero: number; valor: number }[] = [];
+        let resta = valor;
+        for (const p of abertas.sort((x, y) => x.vencimento.localeCompare(y.vencimento))) {
+          if (resta <= 0) break;
+          const parte = Math.min(resta, p.pendente);
+          const v = this.vendas.find((x) => x.id === p.venda_id)!;
+          const parc = (v.parcelas as { numero: number; pendente: number }[]).find((x) => x.numero === p.numero_parcela)!;
+          parc.pendente -= parte;
+          Object.assign(v, { pago: (v.pago as number) + parte, saldo: (v.saldo as number) - parte });
+          (v.recebimentos as unknown[]).push({ id: `${String(v.id)}-r${String((v.recebimentos as unknown[]).length)}`, natureza: 'recebimento', valor: parte, data: s('p_data'), forma: this.formas.find((f) => f.id === s('p_forma'))?.nome ?? '', anulado_em: null, motivo_anulacao: null });
+          const d = distribuicao.find((x) => x.venda_id === v.id);
+          if (d) d.valor += parte; else distribuicao.push({ venda_id: v.id as string, numero: v.numero as number, valor: parte });
+          resta -= parte;
+        }
+        return ok({ grupo_id: crypto.randomUUID(), distribuicao, saldo_restante: saldo - valor });
+      });
+      case 'registrar_saldo_anterior': return this.idem(chave, () => {
+        const c = this.clientes.find((x) => x.id === s('p_cliente'));
+        if (!c) return erro('NAO_ENCONTRADO');
+        const total = a.p_valor as number;
+        const ps = a.p_parcelas as { vencimento: string; valor: number }[];
+        if (ps.reduce((t, p) => t + p.valor, 0) !== total) return erro('SOMA_DIFERENTE');
+        const id = `v${String(this.numeroVenda)}`;
+        const numero = this.numeroVenda++;
+        this.vendas.unshift({ id, numero, tipo: 'saldo_anterior', cliente_id: c.id, cliente: c.nome, data_venda: s('p_data'), criado_em: new Date().toISOString(),
+          status: 'concluida', total, pago: 0, saldo: total, itens: [], recebimentos: [], observacoes: s('p_observacoes'),
+          parcelas: ps.map((p, n) => ({ numero: n + 1, vencimento: p.vencimento, valor: p.valor, pendente: p.valor })) });
+        return ok({ id, numero });
+      });
       case 'arquivar_cliente': return this.idem(chave, () => {
         const c = this.clientes.find((x) => x.id === s('p_id'));
         if (!c) return erro('NAO_ENCONTRADO');
@@ -296,6 +360,13 @@ export class CatalogoSimulado {
       });
       default: return null;
     }
+  }
+
+  private parcelasDe(cliente: string) {
+    return this.vendas.filter((v) => v.cliente_id === cliente && v.status !== 'cancelada').flatMap((v) =>
+      (v.parcelas as { numero: number; vencimento: string; pendente: number }[]).filter((p) => p.pendente > 0).map((p) => ({
+        venda_id: v.id as string, numero: v.numero as number, tipo: v.tipo as string, numero_parcela: p.numero, vencimento: p.vencimento, pendente: p.pendente })))
+      .sort((x, y) => x.vencimento.localeCompare(y.vencimento));
   }
 
   private registrarVenda(v: VendaPedido): Resposta {

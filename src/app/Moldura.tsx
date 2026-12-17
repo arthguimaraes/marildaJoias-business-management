@@ -4,7 +4,7 @@ import { usePerfil } from '../servicos/sessao';
 import { useSemInternet } from '../servicos/conexao';
 import { ambiente } from '../servicos/ambiente';
 
-interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: string; fim?: boolean }
+export interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: string; fim?: boolean }
 
 /**
  * Só aparece o que já funciona (24.2, item 12). Fase 1: Clientes e Produtos. As próximas fases
@@ -14,8 +14,22 @@ interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: strin
 const PRINCIPAIS: ItemMenu[] = [
   { para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true },
   { para: '/vendas', rotulo: 'Vendas', icone: 'vendas', tour: 'menu-vendas' },
+  { para: '/a-receber', rotulo: 'A receber', icone: 'receber', tour: 'menu-receber' },
   { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'menu-clientes' },
   { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'menu-produtos' },
+];
+/** Barra inferior do celular (6.3): cinco itens, "Nova venda" no centro. */
+const INFERIOR: ItemMenu[] = [
+  { para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true },
+  { para: '/vendas', rotulo: 'Vendas', icone: 'vendas', tour: 'menu-vendas' },
+  { para: '/vendas/nova', rotulo: 'Nova venda', icone: 'nova', tour: 'menu-nova-venda', fim: true },
+  { para: '/a-receber', rotulo: 'A receber', icone: 'receber', tour: 'menu-receber' },
+  { para: '/mais', rotulo: 'Mais', icone: 'mais', tour: 'menu-mais' },
+];
+export const MAIS: ItemMenu[] = [
+  { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'mais-clientes' },
+  { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'mais-produtos' },
+  { para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'mais-ajustes' },
 ];
 const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
 
@@ -34,7 +48,6 @@ function saudacao(): string {
 export function Moldura() {
   const perfil = usePerfil();
   const semInternet = useSemInternet();
-  const itens = [...PRINCIPAIS, ...RODAPE];
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
@@ -79,8 +92,9 @@ export function Moldura() {
 
       {/* Celular e tablet em pé: barra inferior fixa (6.3). */}
       <nav aria-label="Principal" className="sem-impressao fixed inset-x-0 bottom-0 z-20 flex border-t border-linha bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {itens.map((i) => (
-          <NavLink key={i.para} to={i.para} end={i.fim ?? false} data-tour={i.tour} className={classeInferior}><Icone nome={i.icone} />{i.rotulo}</NavLink>
+        {INFERIOR.map((i) => (
+          <NavLink key={i.para} to={i.para} end={i.fim ?? false} data-tour={i.tour}
+            className={i.icone === 'nova' ? 'flex min-h-16 min-w-16 flex-1 flex-col items-center justify-center gap-1 bg-marca text-apoio font-semibold text-white no-underline' : classeInferior}><Icone nome={i.icone} />{i.rotulo}</NavLink>
         ))}
       </nav>
     </div>

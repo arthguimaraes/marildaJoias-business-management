@@ -7,10 +7,12 @@ import { Esqueleto } from '../../componentes/Esqueleto';
 import { EstadoErro } from '../../componentes/EstadoErro';
 import { Pagina } from '../../componentes/Pagina';
 import { Situacao } from '../../componentes/Situacao';
+import { dataPorExtenso, hojeEmSaoPaulo } from '../../dominio/datas';
 import { formatarDinheiro } from '../../dominio/dinheiro';
 import { formatarTelefone } from '../../dominio/telefone';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { useChaveOperacao } from '../../servicos/operacao';
+import { linkWhatsApp } from '../vendas/api';
 import { aniversarioPorExtenso, arquivarCliente, useCliente, type Cliente } from './api';
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: string | null }) {
@@ -23,10 +25,7 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string | null }) {
   );
 }
 
-/**
- * Ficha da cliente (7.4). Nesta fase: dados, saldo e arquivar. Compras, parcelas, Receber pagamento,
- * Nova venda, Ligar e WhatsApp chegam com as vendas (Fase 2, RF-17 e RF-21).
- */
+/** Ficha da cliente (7.4): saldo, parcelas em aberto, compras, dados e arquivar. */
 export function FichaCliente() {
   const { id } = useParams();
   const cliente = useCliente(id);
@@ -62,6 +61,7 @@ function Ficha({ c }: { c: Cliente }) {
   }
 
   const telefone = c.telefone ?? c.whatsapp;
+  const hoje = hojeEmSaoPaulo();
   return (
     <Pagina titulo={c.nome} voltar rodape={<Link to={`/clientes/${c.id}/editar`} className="botao-link principal" data-tour="cliente-editar">Editar</Link>}>
       {aviso && (
@@ -76,6 +76,50 @@ function Ficha({ c }: { c: Cliente }) {
         {c.saldo > 0 ? <span>Deve <span className="font-semibold numeros">{formatarDinheiro(c.saldo)}</span></span> : <span>Não deve nada</span>}
         {!c.ativo && <Situacao texto="Arquivado" />}
       </p>
+
+      <div className="flex flex-wrap gap-2">
+        {c.saldo > 0 && <Link to={`/receber/${c.id}`} className="botao-link principal" data-tour="cliente-receber">Receber pagamento</Link>}
+        {c.ativo && <Link to={`/vendas/nova?cliente=${c.id}`} className="botao-link" data-tour="cliente-nova-venda">Nova venda</Link>}
+        {telefone && <a href={`tel:${telefone}`} className="botao-link" data-tour="cliente-ligar">Ligar</a>}
+        {c.whatsapp && <a href={linkWhatsApp(c.whatsapp, '')} target="_blank" rel="noreferrer" className="botao-link" data-tour="cliente-whatsapp">WhatsApp</a>}
+      </div>
+
+      {c.parcelas.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5" data-tour="cliente-parcelas">
+          <h2 className="m-0 text-bloco font-semibold">Parcelas em aberto</h2>
+          {c.atrasado > 0 && <p className="m-0">Atrasado: <span className="font-semibold numeros">{formatarDinheiro(c.atrasado)}</span></p>}
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {c.parcelas.map((p) => (
+              <li key={`${p.venda_id}-${String(p.numero_parcela)}`} className="flex flex-wrap justify-between gap-2">
+                <span>{p.tipo === 'saldo_anterior' ? 'Dívida antiga' : <Link to={`/vendas/${p.venda_id}`}>Venda nº {p.numero}</Link>} · vence {dataPorExtenso(p.vencimento, hoje)}</span>
+                <span className="numeros font-semibold">{formatarDinheiro(p.pendente)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {c.credito > 0 && <p className="m-0">Crédito para usar: <span className="font-semibold numeros">{formatarDinheiro(c.credito)}</span></p>}
+
+      <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5" data-tour="cliente-compras">
+        <h2 className="m-0 text-bloco font-semibold">Compras</h2>
+        {c.compras.length === 0 ? <p className="m-0">Ainda não comprou nada.</p> : (
+          <>
+            <p className="m-0">Comprou {formatarDinheiro(c.resumo.total_comprado)} em {c.resumo.quantidade} {c.resumo.quantidade === 1 ? 'compra' : 'compras'}.</p>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {c.compras.map((v) => (
+                <li key={v.id} className="flex flex-wrap justify-between gap-2">
+                  <Link to={`/vendas/${v.id}`}>{v.tipo === 'saldo_anterior' ? 'Dívida antiga' : `Venda nº ${String(v.numero)}`} · {dataPorExtenso(v.data_venda, hoje)}</Link>
+                  <span className="flex items-center gap-2">
+                    {v.status === 'desfeita' && <Situacao texto="Desfeita" />}
+                    <span className="numeros">{formatarDinheiro(v.total)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
         <h2 className="m-0 text-bloco font-semibold">Dados e observações</h2>

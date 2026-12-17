@@ -91,3 +91,11 @@ export async function entrar(pagina: Page, senha = 'tres palavras faceis'): Prom
 export async function semRolagemHorizontal(pagina: Page): Promise<boolean> {
   return pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 }
+
+/** Abre uma seção pelo menu; no celular, as que não cabem na barra ficam em "Mais" (6.3). */
+export async function irPara(pagina: Page, nome: string): Promise<void> {
+  const visivel = () => pagina.getByRole('link', { name: nome }).locator('visible=true').first();
+  await pagina.getByRole('navigation', { name: 'Principal' }).locator('visible=true').first().waitFor();
+  if ((await visivel().count()) === 0) await pagina.getByRole('link', { name: 'Mais' }).locator('visible=true').first().click();
+  await visivel().click();
+}

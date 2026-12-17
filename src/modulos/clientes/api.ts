@@ -7,7 +7,14 @@ export interface Cliente {
   id: string; nome: string; telefone: string | null; whatsapp: string | null; email: string | null;
   aniversario_dia: number | null; aniversario_mes: number | null; aniversario_ano: number | null;
   endereco: string | null; observacoes: string | null; aceita_mensagens: boolean; ativo: boolean; criado_em: string; saldo: number;
+  atrasado: number; credito: number;
+  parcelas: ParcelaCliente[];
+  compras: CompraCliente[];
+  resumo: { total_comprado: number; quantidade: number; ultima_compra: string | null };
 }
+
+export interface ParcelaCliente { venda_id: string; numero: number; tipo: 'venda' | 'saldo_anterior'; numero_parcela: number; vencimento: string; valor: number; pendente: number }
+export interface CompraCliente { id: string; numero: number; tipo: 'venda' | 'saldo_anterior'; data_venda: string; total: number; saldo: number; status: string; corrigida: boolean; pecas: number }
 
 export interface DadosCliente {
   nome: string; telefone: string | null; whatsapp: string | null; email: string | null;

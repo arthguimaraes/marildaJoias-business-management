@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { entrar, semRolagemHorizontal, simularSupabase } from './simulador';
+import { entrar, irPara, semRolagemHorizontal, simularSupabase } from './simulador';
 
 async function semFalhasAxe(pagina: import('@playwright/test').Page) {
   const r = await new AxeBuilder({ page: pagina }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -71,7 +71,7 @@ test('sem internet mostra a faixa (12.7)', async ({ page, context }) => {
 test('tamanho Muito grande não corta nem rola para o lado (CA-39)', async ({ page }) => {
   await simularSupabase(page);
   await entrar(page);
-  await page.getByRole('link', { name: 'Ajustes' }).first().click();
+  await irPara(page, 'Ajustes');
   await page.getByRole('radio', { name: 'Muito grande' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-tamanho-texto', 'muito-grande');
   await page.setViewportSize({ width: 360, height: 740 });
@@ -84,7 +84,7 @@ test('tamanho Muito grande não corta nem rola para o lado (CA-39)', async ({ pa
 test('dona não vê o Diagnóstico', async ({ page }) => {
   await simularSupabase(page);
   await entrar(page);
-  await page.getByRole('link', { name: 'Ajustes' }).first().click();
+  await irPara(page, 'Ajustes');
   await expect(page.getByRole('link', { name: 'Abrir diagnóstico' })).toHaveCount(0);
   await page.goto('/ajustes/diagnostico');
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
@@ -93,7 +93,7 @@ test('dona não vê o Diagnóstico', async ({ page }) => {
 test('suporte abre o Diagnóstico e mede o tempo até o banco', async ({ page }) => {
   await simularSupabase(page, { perfil: { id: 'p2', nome: 'Arthur', papel: 'suporte' } });
   await entrar(page);
-  await page.getByRole('link', { name: 'Ajustes' }).first().click();
+  await irPara(page, 'Ajustes');
   await page.getByRole('link', { name: 'Abrir diagnóstico' }).click();
   await expect(page.getByText('Conferência geral: tudo certo')).toBeVisible();
   await page.getByRole('button', { name: 'Medir tempo até o banco' }).click();
@@ -105,7 +105,7 @@ test('suporte abre o Diagnóstico e mede o tempo até o banco', async ({ page })
 test('sair volta para Entrar; sair de todos pede confirmação', async ({ page }) => {
   await simularSupabase(page);
   await entrar(page);
-  await page.getByRole('link', { name: 'Ajustes' }).first().click();
+  await irPara(page, 'Ajustes');
   await page.getByRole('button', { name: 'Sair de todos os aparelhos' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Não, continuar aqui' }).click();

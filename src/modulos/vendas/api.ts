@@ -84,7 +84,9 @@ export function desfazerVenda(chave: string, id: string) {
 
 /** Link do WhatsApp: com o número da cliente quando houver; senão, a pessoa escolhe o contato. */
 export function linkWhatsApp(telefone: string | null, texto: string): string {
-  return `https://wa.me/${telefone ?? ''}?text=${encodeURIComponent(texto)}`;
+  const digitos = (telefone ?? '').replace(/\D/g, '');
+  const numero = digitos && digitos.length <= 11 ? `55${digitos}` : digitos;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 export interface VendaLista {

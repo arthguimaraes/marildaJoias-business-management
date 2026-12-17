@@ -6,6 +6,9 @@ const caminhos = {
   sair: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h11',
   clientes: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
   produtos: 'M6 3h12l3 6-9 12L3 9zM3 9h18M9 3l3 6 3-6M12 9v12',
+  receber: 'M3 7h18v12H3zM3 11h18M7 15h4',
+  mais: 'M5 12h.01M12 12h.01M19 12h.01',
+  nova: 'M12 5v14M5 12h14',
   vendas: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',
 } as const;
 
