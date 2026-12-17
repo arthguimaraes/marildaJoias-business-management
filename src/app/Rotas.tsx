@@ -22,6 +22,8 @@ const FormCliente = lazy(() => import('../modulos/clientes/FormCliente').then((m
 const FichaCliente = lazy(() => import('../modulos/clientes/FichaCliente').then((m) => ({ default: m.FichaCliente })));
 const Categorias = lazy(() => import('../modulos/ajustes/Categorias').then((m) => ({ default: m.Categorias })));
 const Fornecedores = lazy(() => import('../modulos/ajustes/Fornecedores').then((m) => ({ default: m.Fornecedores })));
+const NovaVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.NovaVenda })));
+const VendaSalva = lazy(() => import('../modulos/vendas/VendaSalva').then((m) => ({ default: m.VendaSalva })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
 
 function Carregando() {
@@ -66,6 +68,8 @@ export function Rotas() {
             <Route path="clientes/novo" element={<FormCliente />} />
             <Route path="clientes/:id" element={<FichaCliente />} />
             <Route path="clientes/:id/editar" element={<FormCliente />} />
+            <Route path="vendas/nova" element={<NovaVenda />} />
+            <Route path="vendas/:id/salva" element={<VendaSalva />} />
             <Route path="ajustes" element={<Ajustes />} />
             <Route path="ajustes/categorias" element={<Categorias />} />
             <Route path="ajustes/fornecedores" element={<Fornecedores />} />

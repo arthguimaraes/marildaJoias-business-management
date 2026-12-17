@@ -20,7 +20,7 @@ export interface Resposta { status: number; corpo: unknown }
 
 const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const casa = (alvo: string, texto: string | null) => !texto || normalizar(texto).split(/\s+/).filter(Boolean).every((w) => normalizar(alvo).includes(w));
-const erro = (codigo: string): Resposta => ({ status: 400, corpo: { code: 'P0001', message: codigo } });
+const erro = (codigo: string, detalhe?: unknown): Resposta => ({ status: 400, corpo: { code: 'P0001', message: codigo, details: detalhe === undefined ? null : JSON.stringify(detalhe) } });
 const ok = (corpo: unknown): Resposta => ({ status: 200, corpo });
 
 export class CatalogoSimulado {
@@ -39,6 +39,21 @@ export class CatalogoSimulado {
   /** Falhar o envio de foto, para testar "Tentar de novo". */
   falharFoto = false;
   fotosEnviadas: string[] = [];
+  formas = [
+    { id: 'f-dinheiro', nome: 'Dinheiro', tipo: 'dinheiro', taxa_pontos_base: 0, ordem: 1, ativa: true },
+    { id: 'f-pix', nome: 'Pix', tipo: 'pix', taxa_pontos_base: 0, ordem: 2, ativa: true },
+    { id: 'f-credito', nome: 'Cartão de crédito', tipo: 'credito', taxa_pontos_base: 0, ordem: 3, ativa: true },
+    { id: 'f-debito', nome: 'Cartão de débito', tipo: 'debito', taxa_pontos_base: 0, ordem: 4, ativa: true },
+    { id: 'f-credito-cliente', nome: 'Crédito da cliente', tipo: 'credito_cliente', taxa_pontos_base: 0, ordem: 5, ativa: true },
+  ];
+  configuracoes = {
+    nome_negocio: 'Marilda Joias', telefone_suporte: '48999330538', desconto_alerta_percentual: 10,
+    mensagem_cobranca: 'Oi, {nome}!', mensagem_comprovante: 'Oi, {nome}! Segue o comprovante da sua compra.',
+  };
+  /** Crédito por cliente (id → centavos). */
+  creditos = new Map<string, number>();
+  vendas: Record<string, unknown>[] = [];
+  private numeroVenda = 1;
   private seq = 1001;
   private chaves = new Map<string, unknown>();
 
@@ -70,6 +85,8 @@ export class CatalogoSimulado {
 
   tabela(nome: string): Resposta | null {
     if (nome === 'categorias') return ok(this.categorias);
+    if (nome === 'formas_pagamento') return ok(this.formas);
+    if (nome === 'configuracoes') return ok(this.configuracoes);
     if (nome === 'fornecedores') return ok([...this.fornecedores].sort((a, b) => a.nome.localeCompare(b.nome)));
     return null;
   }
@@ -198,7 +215,7 @@ export class CatalogoSimulado {
       });
       case 'ficha_cliente': {
         const c = this.clientes.find((x) => x.id === s('p_id'));
-        return c ? ok({ ...c, saldo: 0 }) : erro('NAO_ENCONTRADO');
+        return c ? ok({ ...c, saldo: 0, credito: this.creditos.get(c.id) ?? 0 }) : erro('NAO_ENCONTRADO');
       }
       case 'arquivar_cliente': return this.idem(chave, () => {
         const c = this.clientes.find((x) => x.id === s('p_id'));
@@ -206,7 +223,62 @@ export class CatalogoSimulado {
         c.ativo = !(a.p_arquivar ?? true);
         return ok({ id: c.id, ativo: c.ativo });
       });
+      case 'registrar_venda': return this.idem(chave, () => this.registrarVenda(a.p_venda as VendaPedido));
+      case 'detalhe_venda': {
+        const v = this.vendas.find((x) => x.id === s('p_id'));
+        return v ? ok(v) : erro('NAO_ENCONTRADO');
+      }
+      case 'desfazer_venda': return this.idem(chave, () => {
+        const i = this.vendas.findIndex((x) => x.id === s('p_venda'));
+        const v = this.vendas[i];
+        if (!v) return erro('NAO_ENCONTRADO');
+        for (const it of v.itens as { produto_id: string | null; quantidade: number }[]) {
+          const p = this.produtos.find((x) => x.id === it.produto_id);
+          if (p) this.mover(p, 'venda_desfeita', it.quantidade, null);
+        }
+        this.vendas.splice(i, 1);
+        return ok({ id: v.id });
+      });
       default: return null;
     }
   }
+
+  private registrarVenda(v: VendaPedido): Resposta {
+    const faltas = v.itens.flatMap((it) => {
+      const p = this.produtos.find((x) => x.id === it.produto_id);
+      return p && !it.aceitar_sem_estoque && p.quantidade < it.quantidade ? [{ produto_id: p.id, nome: p.nome, disponivel: p.quantidade, pedido: it.quantidade }] : [];
+    });
+    if (faltas.length) return erro('SEM_ESTOQUE', faltas);
+    const bruto = v.itens.reduce((t, it) => t + it.preco_unitario * it.quantidade, 0);
+    const desconto = !v.desconto ? 0 : v.desconto.tipo === 'valor' ? v.desconto.valor ?? 0 : Math.round(bruto * (v.desconto.pontos_base ?? 0) / 10000);
+    const total = bruto - desconto;
+    if (total !== v.total_esperado) return erro('TOTAL_MUDOU', { total });
+    const pago = v.recebimentos.reduce((t, r) => t + r.valor, 0);
+    if (pago + v.parcelas_futuras.reduce((t, p) => t + p.valor, 0) !== total) return erro('SOMA_DIFERENTE', { saldo: total - pago });
+    for (const it of v.itens) {
+      const p = this.produtos.find((x) => x.id === it.produto_id);
+      if (p) this.mover(p, 'venda', -it.quantidade, null);
+    }
+    const c = this.clientes.find((x) => x.id === v.cliente_id);
+    const id = `v${String(this.numeroVenda)}`;
+    const numero = this.numeroVenda++;
+    this.vendas.unshift({
+      id, numero, tipo: 'venda', cliente_id: c?.id ?? null, cliente: c?.nome ?? null, cliente_telefone: c?.whatsapp ?? c?.telefone ?? null,
+      data_venda: v.data_venda ?? '2026-12-17', criado_em: new Date().toISOString(), status: 'concluida', total, pago, saldo: total - pago,
+      devolvido: 0, observacoes: v.observacoes, motivo_cancelamento: null, credito_disponivel: 0, corrigida_por: null, substitui: null,
+      tem_devolucao: false, pode_desfazer: true,
+      itens: v.itens.map((it, n) => ({ id: `${id}-i${String(n)}`, produto_id: it.produto_id, descricao: this.produtos.find((x) => x.id === it.produto_id)?.nome ?? it.descricao, quantidade: it.quantidade, preco_unitario: it.preco_unitario, desconto: n === 0 ? desconto : 0, total: it.preco_unitario * it.quantidade - (n === 0 ? desconto : 0) })),
+      parcelas: v.parcelas_futuras.map((p, n) => ({ numero: n + 1, vencimento: p.vencimento, valor: p.valor, pendente: p.valor })),
+      recebimentos: v.recebimentos.map((r, n) => ({ id: `${id}-r${String(n)}`, natureza: 'recebimento', valor: r.valor, data: '2026-12-17', forma: this.formas.find((f) => f.id === r.forma_pagamento_id)?.nome ?? '', forma_tipo: this.formas.find((f) => f.id === r.forma_pagamento_id)?.tipo ?? 'outra', forma_pagamento_id: r.forma_pagamento_id, parcelas_cartao: r.parcelas_cartao, grupo_id: null, outras_vendas: [], anulado_em: null, motivo_anulacao: null })),
+    });
+    return ok({ id, numero, total, pago, saldo: total - pago });
+  }
+}
+
+interface VendaPedido {
+  cliente_id: string | null; data_venda: string | null; observacoes: string | null; total_esperado: number;
+  itens: { produto_id: string | null; descricao: string | null; quantidade: number; preco_unitario: number; aceitar_sem_estoque: boolean }[];
+  desconto: { tipo: string; valor?: number; pontos_base?: number } | null;
+  recebimentos: { forma_pagamento_id: string; valor: number; parcelas_cartao: number | null }[];
+  parcelas_futuras: { vencimento: string; valor: number }[];
 }

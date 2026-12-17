@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Botao } from '../../componentes/Botao';
 import { CampoTelefone } from '../../componentes/CampoTelefone';
 import { CampoTexto } from '../../componentes/CampoTexto';
@@ -62,6 +62,7 @@ export function FormCliente() {
 
 function Formulario({ id, inicial, titulo }: { id: string | null; inicial: Valores; titulo: string }) {
   const navegar = useNavigate();
+  const [busca] = useSearchParams();
   const consultas = useQueryClient();
   const operacao = useChaveOperacao();
   const [v, setV] = useState(inicial);
@@ -80,7 +81,8 @@ function Formulario({ id, inicial, titulo }: { id: string | null; inicial: Valor
       operacao.renovar();
       void consultas.invalidateQueries({ queryKey: ['clientes'] });
       void consultas.invalidateQueries({ queryKey: ['cliente', r.id] });
-      void navegar(`/clientes/${r.id}`, { replace: true, state: { aviso: 'Cliente salvo' } });
+      if (busca.get('para') === 'venda') void navegar(`/vendas/nova?cliente=${r.id}`, { replace: true, state: { aviso: 'Cliente salvo' } });
+      else void navegar(`/clientes/${r.id}`, { replace: true, state: { aviso: 'Cliente salvo' } });
     } catch (e) {
       setErro(mensagemDeErro(codigoDoErro(e)));
       setSalvando(false);
