@@ -239,6 +239,61 @@ export class CatalogoSimulado {
         this.vendas.splice(i, 1);
         return ok({ id: v.id });
       });
+      case 'listar_vendas': {
+        const f = a.p_filtro as { texto: string | null; situacao: string; de: string | null; ate: string | null };
+        const t = (f.texto ?? '').toLowerCase();
+        const lista = this.vendas.filter((v) => !v.corrigida_por || f.situacao === 'canceladas').filter((v) => {
+          if (f.situacao === 'canceladas' ? v.status !== 'cancelada' : f.situacao === 'falta_receber' && (v.status === 'cancelada' || (v.saldo as number) <= 0)) return false;
+          if (f.de && (v.data_venda as string) < f.de) return false;
+          if (f.ate && (v.data_venda as string) > f.ate) return false;
+          return !t || String(v.numero) === t || ((v.cliente as string | null) ?? '').toLowerCase().includes(t);
+        });
+        return ok(lista.map((v) => ({ id: v.id, numero: v.numero, data_venda: v.data_venda, criado_em: v.criado_em, cliente_id: v.cliente_id, cliente: v.cliente,
+          total: v.total, pago: v.pago, saldo: v.saldo, status: v.status, corrigida: Boolean(v.substitui),
+          pecas: (v.itens as { descricao: string }[]).map((i) => i.descricao).join(', ') })));
+      }
+      case 'cancelar_venda': return this.idem(chave, () => {
+        const v = this.vendas.find((x) => x.id === s('p_venda'));
+        if (!v) return erro('NAO_ENCONTRADO');
+        if (v.status === 'cancelada') return erro('VENDA_JA_CANCELADA');
+        if (v.tem_devolucao) return erro('VENDA_COM_DEVOLUCAO');
+        if (!s('p_motivo')) return erro('MOTIVO_OBRIGATORIO');
+        if ((v.pago as number) > 0 && !a.p_destino) return erro('DESTINO_OBRIGATORIO');
+        for (const it of v.itens as { produto_id: string | null; quantidade: number }[]) {
+          const p = this.produtos.find((x) => x.id === it.produto_id);
+          if (p) this.mover(p, 'cancelamento', it.quantidade, null);
+        }
+        Object.assign(v, { status: 'cancelada', motivo_cancelamento: s('p_motivo'), saldo: 0, pode_desfazer: false });
+        return ok({ id: v.id });
+      });
+      case 'editar_venda': return this.idem(chave, () => {
+        const v = this.vendas.find((x) => x.id === s('p_venda'));
+        if (!v) return erro('NAO_ENCONTRADO');
+        const c = this.clientes.find((x) => x.id === a.p_cliente);
+        if (!c && (v.saldo as number) > 0) return erro('CLIENTE_OBRIGATORIO');
+        Object.assign(v, { observacoes: a.p_observacoes ?? null, cliente_id: c?.id ?? null, cliente: c?.nome ?? null });
+        return ok({ id: v.id });
+      });
+      case 'alterar_vencimentos': return this.idem(chave, () => {
+        const v = this.vendas.find((x) => x.id === s('p_venda'));
+        if (!v) return erro('NAO_ENCONTRADO');
+        const ps = a.p_parcelas as { vencimento: string; valor: number }[];
+        if (ps.reduce((t, p) => t + p.valor, 0) !== v.saldo) return erro('SOMA_DIFERENTE');
+        v.parcelas = ps.map((p, n) => ({ numero: n + 1, vencimento: p.vencimento, valor: p.valor, pendente: p.valor }));
+        return ok({ id: v.id });
+      });
+      case 'anular_recebimento': return this.idem(chave, () => {
+        if (!s('p_motivo')) return erro('MOTIVO_OBRIGATORIO');
+        for (const v of this.vendas) {
+          const r = (v.recebimentos as { id: string; valor: number; anulado_em: string | null; motivo_anulacao: string | null }[]).find((x) => x.id === s('p_recebimento'));
+          if (!r) continue;
+          if (r.anulado_em) return erro('JA_ANULADO');
+          Object.assign(r, { anulado_em: new Date().toISOString(), motivo_anulacao: s('p_motivo') });
+          Object.assign(v, { pago: (v.pago as number) - r.valor, saldo: (v.saldo as number) + r.valor });
+          return ok({ id: r.id });
+        }
+        return erro('NAO_ENCONTRADO');
+      });
       default: return null;
     }
   }

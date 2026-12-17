@@ -23,6 +23,9 @@ const FichaCliente = lazy(() => import('../modulos/clientes/FichaCliente').then(
 const Categorias = lazy(() => import('../modulos/ajustes/Categorias').then((m) => ({ default: m.Categorias })));
 const Fornecedores = lazy(() => import('../modulos/ajustes/Fornecedores').then((m) => ({ default: m.Fornecedores })));
 const NovaVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.NovaVenda })));
+const ListaVendas = lazy(() => import('../modulos/vendas/ListaVendas').then((m) => ({ default: m.ListaVendas })));
+const DetalheVenda = lazy(() => import('../modulos/vendas/DetalheVenda').then((m) => ({ default: m.DetalheVenda })));
+const CorrigirVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.CorrigirVenda })));
 const VendaSalva = lazy(() => import('../modulos/vendas/VendaSalva').then((m) => ({ default: m.VendaSalva })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
 
@@ -68,6 +71,9 @@ export function Rotas() {
             <Route path="clientes/novo" element={<FormCliente />} />
             <Route path="clientes/:id" element={<FichaCliente />} />
             <Route path="clientes/:id/editar" element={<FormCliente />} />
+            <Route path="vendas" element={<ListaVendas />} />
+            <Route path="vendas/:id" element={<DetalheVenda />} />
+            <Route path="vendas/:id/corrigir" element={<CorrigirVenda />} />
             <Route path="vendas/nova" element={<NovaVenda />} />
             <Route path="vendas/:id/salva" element={<VendaSalva />} />
             <Route path="ajustes" element={<Ajustes />} />

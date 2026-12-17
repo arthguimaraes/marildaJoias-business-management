@@ -13,6 +13,7 @@ interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: strin
  */
 const PRINCIPAIS: ItemMenu[] = [
   { para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true },
+  { para: '/vendas', rotulo: 'Vendas', icone: 'vendas', tour: 'menu-vendas' },
   { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'menu-clientes' },
   { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'menu-produtos' },
 ];

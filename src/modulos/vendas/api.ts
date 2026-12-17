@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ErroApp, codigoDoErro } from '../../servicos/mensagens-erro';
 import { banco, rpc } from '../../servicos/supabase';
 import type { ProdutoLista } from '../produtos/api';
@@ -85,4 +85,50 @@ export function desfazerVenda(chave: string, id: string) {
 /** Link do WhatsApp: com o número da cliente quando houver; senão, a pessoa escolhe o contato. */
 export function linkWhatsApp(telefone: string | null, texto: string): string {
   return `https://wa.me/${telefone ?? ''}?text=${encodeURIComponent(texto)}`;
+}
+
+export interface VendaLista {
+  id: string; numero: number; data_venda: string; criado_em: string; cliente_id: string | null; cliente: string | null;
+  total: number; pago: number; saldo: number; status: 'concluida' | 'cancelada'; corrigida: boolean; pecas: string | null;
+}
+export type SituacaoVendas = 'todas' | 'falta_receber' | 'canceladas';
+export interface FiltroVendas { texto: string; situacao: SituacaoVendas; de: string | null; ate: string | null }
+
+export const PAGINA_VENDAS = 30;
+
+export function useVendas(filtro: FiltroVendas) {
+  return useInfiniteQuery({
+    queryKey: ['vendas', filtro],
+    initialPageParam: null as { data: string; numero: number } | null,
+    queryFn: ({ pageParam, signal }) => rpc<VendaLista[]>('listar_vendas', {
+      p_filtro: { texto: filtro.texto || null, situacao: filtro.situacao, de: filtro.de, ate: filtro.ate },
+      p_cursor_data: pageParam?.data ?? null, p_cursor_numero: pageParam?.numero ?? null, p_limite: PAGINA_VENDAS,
+    }, signal),
+    getNextPageParam: (ultima) => {
+      const fim = ultima.at(-1);
+      return ultima.length < PAGINA_VENDAS || !fim ? null : { data: fim.data_venda, numero: fim.numero };
+    },
+  });
+}
+
+export type DestinoCancelamento = { tipo: 'devolver'; forma_pagamento_id: string } | { tipo: 'credito' };
+
+export function cancelarVenda(chave: string, id: string, motivo: string, destino: DestinoCancelamento | null) {
+  return rpc('cancelar_venda', { p_chave: chave, p_venda: id, p_motivo: motivo, p_destino: destino });
+}
+
+export function corrigirVenda(chave: string, antiga: string, venda: Record<string, unknown>) {
+  return rpc<VendaRegistrada>('corrigir_venda', { p_chave: chave, p_venda_antiga: antiga, p_venda: venda });
+}
+
+export function editarVenda(chave: string, id: string, observacoes: string | null, cliente: string | null) {
+  return rpc('editar_venda', { p_chave: chave, p_venda: id, p_observacoes: observacoes, p_cliente: cliente });
+}
+
+export function alterarVencimentos(chave: string, id: string, parcelas: { vencimento: string; valor: number }[]) {
+  return rpc('alterar_vencimentos', { p_chave: chave, p_venda: id, p_parcelas: parcelas });
+}
+
+export function anularRecebimento(chave: string, recebimento: string, motivo: string) {
+  return rpc('anular_recebimento', { p_chave: chave, p_recebimento: recebimento, p_motivo: motivo });
 }

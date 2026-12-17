@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Aviso } from '../../componentes/Aviso';
 import { Botao } from '../../componentes/Botao';
 import { BuscaComLista } from '../../componentes/BuscaComLista';
@@ -23,7 +23,7 @@ import {
 import { ErroApp, codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { useChaveOperacao } from '../../servicos/operacao';
 import { useCliente } from '../clientes/api';
-import { buscarClientesVenda, buscarPecas, registrarVenda, useConfiguracoes, useFormas, type FaltaEstoque, type FormaPagamento } from './api';
+import { buscarClientesVenda, buscarPecas, corrigirVenda, registrarVenda, useVenda, useConfiguracoes, useFormas, type FaltaEstoque, type FormaPagamento } from './api';
 
 const RASCUNHO = 'rascunho-nova-venda-v1';
 
@@ -60,9 +60,9 @@ function vazio(hoje: string): Estado {
   };
 }
 
-function lerRascunho(): Estado | null {
+function lerRascunho(chave: string = RASCUNHO): Estado | null {
   try {
-    const t = sessionStorage.getItem(RASCUNHO);
+    const t = sessionStorage.getItem(chave);
     return t ? (JSON.parse(t) as Estado) : null;
   } catch {
     return null; // rascunho ilegível: começa do zero
@@ -86,7 +86,49 @@ export function NovaVenda() {
   return <Formulario formas={formas.data.filter((f) => f.ativa)} limiteDesconto={config.data.desconto_alerta_percentual} />;
 }
 
-function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limiteDesconto: number }) {
+/** Correção de venda (RF-35, RN-14, RN-16): abre a venda como nova, com a mesma data. */
+export function CorrigirVenda() {
+  const { id } = useParams();
+  const formas = useFormas();
+  const config = useConfiguracoes();
+  const venda = useVenda(id);
+  const titulo = venda.data ? `Corrigir venda nº ${String(venda.data.numero)}` : 'Corrigir venda';
+  if (formas.isPending || config.isPending || venda.isPending) return <Pagina titulo={titulo} voltar><Esqueleto /></Pagina>;
+  if (formas.isError || config.isError || venda.isError) {
+    return (
+      <Pagina titulo={titulo} voltar>
+        <EstadoErro mensagem={mensagemDeErro(codigoDoErro(venda.error ?? formas.error ?? config.error), 'ler')}
+          aoTentarDeNovo={() => { void formas.refetch(); void config.refetch(); void venda.refetch(); }} />
+      </Pagina>
+    );
+  }
+  const v = venda.data;
+  if (v.status === 'cancelada' || v.tem_devolucao) {
+    return (
+      <Pagina titulo={titulo} voltar>
+        <Aviso>{mensagemDeErro(v.tem_devolucao ? 'VENDA_COM_DEVOLUCAO' : 'VENDA_JA_CANCELADA')}</Aviso>
+      </Pagina>
+    );
+  }
+  const inicial: Estado = {
+    ...vazio(v.data_venda),
+    linhas: v.itens.map((i) => ({
+      chave: i.id, produtoId: i.produto_id, descricao: i.descricao, quantidade: i.quantidade, precoUnitario: i.preco_unitario,
+      disponivel: null, aceitarSemEstoque: true,
+    })),
+    cliente: v.cliente_id ? { id: v.cliente_id, nome: v.cliente ?? '' } : null,
+    semCliente: v.cliente_id === null,
+    dataVenda: v.data_venda,
+  };
+  return <Formulario formas={formas.data.filter((f) => f.ativa)} limiteDesconto={config.data.desconto_alerta_percentual}
+    correcao={{ id: v.id, numero: v.numero, inicial }} />;
+}
+
+interface Correcao { id: string; numero: number; inicial: Estado }
+
+function Formulario({ formas, limiteDesconto, correcao }: { formas: FormaPagamento[]; limiteDesconto: number; correcao?: Correcao }) {
+  const chaveRascunho = correcao ? `rascunho-corrigir-${correcao.id}` : RASCUNHO;
+  const tituloPagina = correcao ? `Corrigir venda nº ${String(correcao.numero)}` : 'Nova venda';
   const hoje = hojeEmSaoPaulo();
   const navegar = useNavigate();
   const local = useLocation();
@@ -96,9 +138,9 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
   const [busca] = useSearchParams();
   const clienteDaUrl = busca.get('cliente');
 
-  const [continuando, setContinuando] = useState(() => (lerRascunho()?.linhas.length ?? 0) > 0);
+  const [continuando, setContinuando] = useState(() => !correcao && (lerRascunho()?.linhas.length ?? 0) > 0);
   const [e, setE] = useState<Estado>(() => {
-    const base = lerRascunho() ?? vazio(hoje);
+    const base = lerRascunho(chaveRascunho) ?? correcao?.inicial ?? vazio(hoje);
     return clienteDaUrl ? { ...base, cliente: { id: clienteDaUrl, nome: '' }, semCliente: false } : base;
   });
   const [erros, setErros] = useState<Erros>({});
@@ -109,7 +151,7 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
   const [abrirDesconto, setAbrirDesconto] = useState(e.desconto !== null);
   const [avulsa, setAvulsa] = useState<{ descricao: string; preco: number | null; erro: string | null } | null>(null);
 
-  useEffect(() => { sessionStorage.setItem(RASCUNHO, JSON.stringify(e)); }, [e]);
+  useEffect(() => { sessionStorage.setItem(chaveRascunho, JSON.stringify(e)); }, [e, chaveRascunho]);
 
   const ficha = useCliente(e.cliente?.id);
   const fichaDados = ficha.data as (typeof ficha.data & { credito?: number }) | undefined;
@@ -213,12 +255,15 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
     setSalvando(true);
     setErro(null);
     try {
-      const r = await registrarVenda(operacao.chave(), payloadVenda({
+      const dados = payloadVenda({
         linhas: e.linhas, desconto: e.desconto, clienteId: e.cliente?.id ?? null, dataVenda: e.dataVenda, hoje, pagos, parcelas, total,
-      }));
+      });
+      const r = correcao
+        ? await corrigirVenda(operacao.chave(), correcao.id, dados)
+        : await registrarVenda(operacao.chave(), dados);
       operacao.renovar();
-      sessionStorage.removeItem(RASCUNHO);
-      for (const k of ['produtos', 'produto', 'clientes', 'cliente', 'painel', 'vendas', 'a-receber']) void consultas.invalidateQueries({ queryKey: [k] });
+      sessionStorage.removeItem(chaveRascunho);
+      for (const k of ['produtos', 'produto', 'clientes', 'cliente', 'painel', 'vendas', 'venda', 'a-receber']) void consultas.invalidateQueries({ queryKey: [k] });
       void navegar(`/vendas/${r.id}/salva`, { replace: true });
     } catch (falha) {
       setSalvando(false);
@@ -255,11 +300,11 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
   );
 
   return (
-    <Pagina titulo="Nova venda" voltar alterado={e.linhas.length > 0 && !salvando}
+    <Pagina titulo={tituloPagina} voltar alterado={e.linhas.length > 0 && !salvando}
       rodape={
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           <div className="lg:hidden">{resumo}</div>
-          <Botao variante="principal" onClick={pedirConfirmacao} tour="venda-confirmar">Confirmar venda</Botao>
+          <Botao variante="principal" onClick={pedirConfirmacao} tour="venda-confirmar">{correcao ? 'Confirmar correção' : 'Confirmar venda'}</Botao>
         </div>
       }>
       {aviso && <Aviso tom="sucesso" aoFechar={() => { setAviso(null); }}>{aviso}</Aviso>}
@@ -456,7 +501,9 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
             </>}
 
             <div className="flex flex-col gap-2">
-              {mudarData ? (
+              {correcao ? (
+                <p className="m-0">Data: <strong>{dataPorExtenso(e.dataVenda, hoje)}</strong> (a correção mantém a data da venda)</p>
+              ) : mudarData ? (
                 <CampoData rotulo="Data da venda" valor={e.dataVenda} hoje={hoje} aoMudar={(d) => { mudar({ dataVenda: d }); }} />
               ) : (
                 <p className="m-0 flex flex-wrap items-center gap-3">
@@ -478,7 +525,7 @@ function Formulario({ formas, limiteDesconto }: { formas: FormaPagamento[]; limi
         </aside>
       </div>
 
-      <Confirmacao aberta={confirmando} titulo="Confirmar venda" textoConfirmar="Confirmar" textoVoltar="Voltar e mudar"
+      <Confirmacao aberta={confirmando} titulo={correcao ? `Confirmar correção da venda nº ${String(correcao.numero)}` : 'Confirmar venda'} textoConfirmar={correcao ? 'Confirmar correção' : 'Confirmar'} textoVoltar="Voltar e mudar"
         ocupado={salvando} aoVoltar={() => { setConfirmando(false); }} aoConfirmar={() => { void salvar(); }}>
         <div className="flex flex-col gap-3">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
