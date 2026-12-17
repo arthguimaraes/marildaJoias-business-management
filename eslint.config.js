@@ -14,7 +14,7 @@ const zonasModulos = MODULOS.map((m) => ({
 }));
 
 export default tseslint.config(
-  { ignores: ['.size-limit.cjs', 'scripts/**', 'public/sw.js', 'dist', 'coverage', 'node_modules', 'desktop/src-tauri/target', 'worker/.wrangler', 'public/sw.js'] },
+  { ignores: ['.size-limit.cjs', 'scripts/**', 'public/sw.js', 'desktop/pagina-local/**', 'dist', 'coverage', 'node_modules', 'desktop/src-tauri/target', 'worker/.wrangler', 'public/sw.js'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
