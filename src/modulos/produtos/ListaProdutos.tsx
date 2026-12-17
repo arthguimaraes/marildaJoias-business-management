@@ -87,7 +87,7 @@ export function ListaProdutos() {
         <>
           <ul className="m-0 flex flex-col gap-2 p-0" data-tour="produtos-lista">
             {produtos.map((p) => (
-              <ItemDeLista key={p.id} para={`/produtos/${p.id}`}
+              <ItemDeLista key={p.id} para={`/produtos/${p.id}`} tour="produto-linha"
                 imagem={<Miniatura caminho={p.miniatura_path} />}
                 titulo={p.nome}
                 detalhe={[p.categoria, p.tamanho].filter(Boolean).join(' · ')}

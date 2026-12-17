@@ -12,10 +12,12 @@ export interface ConfirmacaoProps {
   aoVoltar: () => void;
   perigo?: boolean;
   ocupado?: boolean;
+  /** Prefixo do data-tour dos botões. */
+  tour?: string;
 }
 
 /** Diálogo nativo <dialog>: foco preso, Esc volta. Em tela cheia no celular (17.2). */
-export function Confirmacao({ aberta, titulo, children, textoConfirmar, textoVoltar, aoConfirmar, aoVoltar, perigo, ocupado }: ConfirmacaoProps) {
+export function Confirmacao({ aberta, titulo, children, textoConfirmar, textoVoltar, aoConfirmar, aoVoltar, perigo, ocupado, tour = 'confirmacao' }: ConfirmacaoProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
   useEffect(() => {
@@ -35,8 +37,8 @@ export function Confirmacao({ aberta, titulo, children, textoConfirmar, textoVol
         <h2 id={idTitulo} className="m-0 text-bloco font-semibold">{titulo}</h2>
         <div className="flex-1">{children}</div>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Botao variante="secundario" onClick={aoVoltar} disabled={ocupado}>{textoVoltar}</Botao>
-          <Botao variante={perigo ? 'perigo' : 'principal'} onClick={aoConfirmar} ocupado={ocupado ?? false}>{textoConfirmar}</Botao>
+          <Botao variante="secundario" tour={`${tour}-voltar`} onClick={aoVoltar} disabled={ocupado}>{textoVoltar}</Botao>
+          <Botao variante={perigo ? 'perigo' : 'principal'} tour={`${tour}-confirmar`} onClick={aoConfirmar} ocupado={ocupado ?? false}>{textoConfirmar}</Botao>
         </div>
       </div>
     </dialog>

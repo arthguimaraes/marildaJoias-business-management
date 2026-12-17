@@ -1,8 +1,26 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { Icone, type NomeIcone } from '../componentes/Icone';
 import { usePerfil } from '../servicos/sessao';
 import { useSemInternet } from '../servicos/conexao';
 import { ambiente } from '../servicos/ambiente';
+import { useEffect, useState } from 'react';
+import { Botao } from '../componentes/Botao';
+import { aoHaverVersaoNova, atualizarAgora, versaoEsperando } from '../servicos/aplicativo';
+import { aoMudarFormulario, haFormularioAlterado } from '../servicos/formulario-alterado';
+import { TutorialProvider } from '../tutoriais/contexto';
+
+/** Aviso de versão nova (23.6): só aparece quando nenhum formulário tem algo por salvar. */
+export function useVersaoNova(): boolean {
+  const calcular = () => versaoEsperando() && !haFormularioAlterado();
+  const [mostrar, setMostrar] = useState(calcular);
+  useEffect(() => {
+    const atualizar = () => { setMostrar(calcular()); };
+    const a = aoHaverVersaoNova(atualizar);
+    const b = aoMudarFormulario(atualizar);
+    return () => { a(); b(); };
+  }, []);
+  return mostrar;
+}
 
 export interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: string; fim?: boolean }
 
@@ -31,6 +49,7 @@ export const MAIS: ItemMenu[] = [
   { para: '/clientes', rotulo: 'Clientes', icone: 'clientes', tour: 'mais-clientes' },
   { para: '/produtos', rotulo: 'Produtos', icone: 'produtos', tour: 'mais-produtos' },
   { para: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios', tour: 'mais-relatorios' },
+  { para: '/ajuda', rotulo: 'Ajuda', icone: 'ajuda', tour: 'mais-ajuda' },
   { para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'mais-ajustes' },
 ];
 const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
@@ -50,8 +69,11 @@ function saudacao(): string {
 export function Moldura() {
   const perfil = usePerfil();
   const semInternet = useSemInternet();
+  const versaoNova = useVersaoNova();
+  const local = useLocation();
 
   return (
+    <TutorialProvider>
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-canto focus:bg-superficie focus:p-3">Ir para o conteúdo</a>
 
@@ -79,11 +101,21 @@ export function Moldura() {
             <span className="lg:hidden">{ambiente.nomeLoja} · </span>
             {saudacao()}, {perfil.nome}!
           </p>
+          <NavLink to="/ajuda" state={{ de: local.pathname === '/ajuda' ? undefined : local.pathname }} data-tour="botao-ajuda" className="flex min-h-12 items-center gap-2 rounded-canto px-3 font-semibold text-marca-forte no-underline hover:bg-marca-suave">
+            <Icone nome="ajuda" />Ajuda
+          </NavLink>
         </header>
 
         {semInternet && (
           <div role="status" className="sticky top-0 z-10 bg-aviso-fundo px-4 py-3 font-semibold text-aviso sm:px-8">
             Sem internet. Você pode continuar preenchendo. Para salvar, espere a conexão voltar.
+          </div>
+        )}
+
+        {versaoNova && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 bg-info-fundo px-4 py-3 font-semibold text-info sm:px-8">
+            Há uma versão nova.
+            <Botao tour="atualizar-agora" onClick={atualizarAgora}>Atualizar agora</Botao>
           </div>
         )}
 
@@ -100,5 +132,6 @@ export function Moldura() {
         ))}
       </nav>
     </div>
+    </TutorialProvider>
   );
 }

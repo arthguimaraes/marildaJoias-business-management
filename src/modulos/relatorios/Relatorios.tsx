@@ -6,7 +6,7 @@ import { RELATORIOS } from './definicoes';
 export function Relatorios() {
   return (
     <Pagina titulo="Relatórios">
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2" data-tour="relatorios-cartoes">
         {RELATORIOS.map((r) => (
           <li key={r.nome}>
             <Link to={`/relatorios/${r.nome}`} data-tour={`relatorio-${r.nome}`}

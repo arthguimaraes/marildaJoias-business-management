@@ -13,6 +13,8 @@ export interface Simulacao {
   catalogo?: CatalogoSimulado;
   /** Resposta de situacao_backup (14.9). */
   backup?: unknown;
+  /** Progresso dos tutoriais (15.2). Por padrão, T-00 já dispensado. */
+  tutoriais?: { tutorial: string; versao: number; passo: number; status: string }[];
 }
 
 // Quadrado de 1 px em PNG, para as fotos servidas pelo simulador.
@@ -62,6 +64,10 @@ export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<
     if (url.pathname === '/rest/v1/rpc/situacao_backup') {
       return json(route, 200, s.backup ?? { hoje: '2026-12-17', ultimo_verificado: null, em_andamento: false, historico: [] });
     }
+    if (url.pathname === '/rest/v1/rpc/listar_progresso_tutoriais') {
+      return json(route, 200, s.tutoriais ?? [{ tutorial: 'T-00', versao: 1, passo: 0, status: 'dispensado', atualizado_em: '2026-12-17T10:00:00Z' }]);
+    }
+    if (url.pathname === '/rest/v1/rpc/salvar_progresso_tutorial') return json(route, 200, null);
     if (url.pathname.startsWith('/storage/v1/object/public/')) {
       return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL });
     }
@@ -90,6 +96,11 @@ export async function entrar(pagina: Page, senha = 'tres palavras faceis'): Prom
   await pagina.getByLabel('E-mail').fill('dona@teste.com');
   await pagina.getByLabel('Senha', { exact: true }).fill(senha);
   await pagina.getByRole('button', { name: 'Entrar no sistema' }).click();
+  // Espera a sessão existir antes de o teste navegar por endereço (evita voltar ao login).
+  if (senha !== 'errada') {
+    await pagina.getByRole('navigation', { name: 'Principal' }).or(pagina.getByRole('heading', { name: 'Seu acesso ainda não está liberado' }))
+      .locator('visible=true').first().waitFor();
+  }
 }
 
 /** RNF-06: nenhuma rolagem horizontal da página. */

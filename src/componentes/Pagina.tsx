@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { marcarFimNavegacao } from '../servicos/medicoes';
 import { Confirmacao } from './Confirmacao';
+import { marcarFormularioAlterado } from '../servicos/formulario-alterado';
 
 export interface PaginaProps {
   titulo: string;
@@ -23,6 +24,8 @@ export function Pagina({ titulo, voltar, aoVoltar, acoes, rodape, alterado = fal
   const navegar = useNavigate();
   const [saida, setSaida] = useState<Saida | null>(null);
   useEffect(() => { document.title = titulo; marcarFimNavegacao(); }, [titulo]);
+
+  useEffect(() => (alterado ? marcarFormularioAlterado() : undefined), [alterado]);
 
   // Com o formulário alterado, links internos (menu, atalhos) e fechar a janela perguntam antes.
   useEffect(() => {
@@ -51,7 +54,7 @@ export function Pagina({ titulo, voltar, aoVoltar, acoes, rodape, alterado = fal
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-8 pt-4 sm:px-8">
       {voltar && (
-        <button type="button" className="sem-impressao min-h-12 self-start rounded-canto px-2 font-semibold text-marca underline underline-offset-4"
+        <button type="button" data-tour="pagina-voltar" className="sem-impressao min-h-12 self-start rounded-canto px-2 font-semibold text-marca underline underline-offset-4"
           onClick={() => { if (alterado) setSaida({ tipo: 'voltar' }); else if (aoVoltar) aoVoltar(); else void navegar(-1); }}>
           ← Voltar
         </button>

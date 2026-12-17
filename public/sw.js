@@ -2,7 +2,7 @@
  * Nunca respostas da API nem dados de clientes: pedidos a outras origens (Supabase) não passam aqui.
  * HTML: rede primeiro, para nunca ficar preso em versão antiga; cópia só para abrir sem rede.
  * Arquivos com hash (/assets/): cache primeiro, guardados quando usados pela primeira vez. */
-const VERSAO = 'v1';
+const VERSAO = 'v2';
 const CACHE_HTML = `html-${VERSAO}`;
 const CACHE_ARQUIVOS = `arquivos-${VERSAO}`;
 const ESSENCIAIS = ['/fontes/atkinson-hyperlegible-next-latin.woff2', '/icones/icone-192.png'];
@@ -10,6 +10,9 @@ const ESSENCIAIS = ['/fontes/atkinson-hyperlegible-next-latin.woff2', '/icones/i
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_ARQUIVOS).then((c) => c.addAll(ESSENCIAIS)));
 });
+
+// "Atualizar agora" (15): a página pede para a versão nova assumir já.
+self.addEventListener('message', (e) => { if (e.data === 'pular-espera') self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(

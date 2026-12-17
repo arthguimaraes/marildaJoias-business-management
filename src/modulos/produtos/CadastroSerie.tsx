@@ -58,8 +58,8 @@ export function CadastroSerie() {
         }}>Começar a cadastrar</Botao>}>
         <p className="m-0">Para quando você tem as peças na mão. Escolha uma vez o que elas têm em comum.</p>
         <div className="flex max-w-2xl flex-col gap-6">
-          <EscolhaCategoria categorias={categorias.data} valor={comum.categoria} erro={erroCategoria}
-            aoMudar={(c) => { setComum((x) => ({ ...x, categoria: c })); setErroCategoria(undefined); }} />
+          <div data-tour="serie-categoria"><EscolhaCategoria categorias={categorias.data} valor={comum.categoria} erro={erroCategoria}
+            aoMudar={(c) => { setComum((x) => ({ ...x, categoria: c })); setErroCategoria(undefined); }} /></div>
           <EscolhaFornecedor valor={comum.fornecedor} aoMudar={(f) => { setComum((x) => ({ ...x, fornecedor: f })); }} />
           <CampoComSugestoes campo="material" rotulo="Material" opcional value={comum.material}
             onChange={(e) => { setComum((x) => ({ ...x, material: e.target.value })); }} ajuda="Exemplo: ouro 18k, prata" />

@@ -71,6 +71,7 @@ const MENSAGENS: Record<string, string> = {
   FORNECEDOR_REPETIDO: 'Já existe um fornecedor com este nome.',
   TELEFONE_INVALIDO: 'Confira o telefone. Exemplo: (48) 99999-1234',
   ANIVERSARIO_INVALIDO: 'Confira o aniversário: esse dia não existe nesse mês.',
+  TUTORIAL_INVALIDO: 'Não consegui guardar onde você parou no tutorial. Você pode continuar normalmente.',
   FOTO_FALHOU: 'Não consegui enviar a foto. O produto continua salvo. Toque em "Tentar de novo".',
   FOTO_INVALIDA: 'Não consegui enviar a foto. O produto continua salvo. Toque em "Tentar de novo".',
   BACKUP_PEDIDO_RECENTE: 'Uma cópia foi pedida há pouco. Espere uma hora para pedir outra.',

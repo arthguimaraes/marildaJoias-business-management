@@ -35,6 +35,7 @@ const ReceberPagamento = lazy(() => import('../modulos/receber/ReceberPagamento'
 const SaldoAnterior = lazy(() => import('../modulos/receber/SaldoAnterior').then((m) => ({ default: m.SaldoAnterior })));
 const Mais = lazy(() => import('../modulos/mais/Mais').then((m) => ({ default: m.Mais })));
 const Financeiro = lazy(() => import('../modulos/financeiro/Financeiro').then((m) => ({ default: m.Financeiro })));
+const Ajuda = lazy(() => import('../modulos/ajuda/Ajuda').then((m) => ({ default: m.Ajuda })));
 const Relatorios = lazy(() => import('../modulos/relatorios/Relatorios').then((m) => ({ default: m.Relatorios })));
 const RelatorioDetalhe = lazy(() => import('../modulos/relatorios/RelatorioDetalhe').then((m) => ({ default: m.RelatorioDetalhe })));
 const NovoLancamento = lazy(() => import('../modulos/financeiro/NovoLancamento').then((m) => ({ default: m.NovoLancamento })));
@@ -108,6 +109,7 @@ export function Rotas() {
             <Route path="financeiro" element={<Financeiro />} />
             <Route path="financeiro/novo" element={<NovoLancamento />} />
             <Route path="financeiro/custos" element={<CompletarCustos />} />
+            <Route path="ajuda" element={<Ajuda />} />
             <Route path="relatorios" element={<Relatorios />} />
             <Route path="relatorios/:nome" element={<RelatorioDetalhe />} />
           </Route>
