@@ -48,5 +48,14 @@ export default tseslint.config(
       }],
     },
   },
+  {
+    // Nos testes, afirmar que a linha existe faz parte da verificação.
+    files: ['testes/**/*.ts', '**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unnecessary-type-parameters': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+    },
+  },
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
 );
