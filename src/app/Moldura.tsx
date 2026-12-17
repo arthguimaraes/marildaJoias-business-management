@@ -1,0 +1,82 @@
+import { NavLink, Outlet } from 'react-router';
+import { Icone, type NomeIcone } from '../componentes/Icone';
+import { usePerfil } from '../servicos/sessao';
+import { useSemInternet } from '../servicos/conexao';
+import { ambiente } from '../servicos/ambiente';
+
+interface ItemMenu { para: string; rotulo: string; icone: NomeIcone; tour: string; fim?: boolean }
+
+/**
+ * Fase 0: só aparece o que já funciona (24.2, item 12). Cada fase acrescenta seus itens aqui:
+ * Vendas, A receber, Clientes, Produtos, Financeiro, Relatórios, Nova venda e Ajuda.
+ */
+const PRINCIPAIS: ItemMenu[] = [{ para: '/', rotulo: 'Início', icone: 'inicio', tour: 'menu-inicio', fim: true }];
+const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
+
+function classeLateral({ isActive }: { isActive: boolean }) {
+  return `flex min-h-13 items-center gap-3 rounded-canto px-4 font-semibold no-underline ${isActive ? 'bg-marca-suave text-marca-forte' : 'text-texto hover:bg-marca-suave'}`;
+}
+function classeInferior({ isActive }: { isActive: boolean }) {
+  return `flex min-h-16 min-w-16 flex-1 flex-col items-center justify-center gap-1 text-apoio font-semibold no-underline ${isActive ? 'text-marca-forte bg-marca-suave' : 'text-texto'}`;
+}
+
+function saudacao(): string {
+  const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date()));
+  return hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+export function Moldura() {
+  const perfil = usePerfil();
+  const semInternet = useSemInternet();
+  const itens = [...PRINCIPAIS, ...RODAPE];
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-canto focus:bg-superficie focus:p-3">Ir para o conteúdo</a>
+
+      {/* Computador e tablet deitado: barra lateral fixa (6.2). */}
+      <aside className="sem-impressao sticky top-0 hidden h-dvh flex-col border-r border-linha bg-superficie p-4 lg:flex" aria-label="Menu">
+        <div className="mb-6 px-2">
+          <p className="m-0 text-bloco font-semibold">{ambiente.nomeLoja}</p>
+          <div className="mt-2 h-0.5 w-16 bg-ouro" aria-hidden="true" />
+        </div>
+        <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
+          {PRINCIPAIS.map((i) => (
+            <NavLink key={i.para} to={i.para} end={i.fim ?? false} data-tour={i.tour} className={classeLateral}><Icone nome={i.icone} />{i.rotulo}</NavLink>
+          ))}
+        </nav>
+        <nav aria-label="Configurações" className="flex flex-col gap-1">
+          {RODAPE.map((i) => (
+            <NavLink key={i.para} to={i.para} data-tour={i.tour} className={classeLateral}><Icone nome={i.icone} />{i.rotulo}</NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <header className="sem-impressao flex min-h-16 items-center justify-between gap-4 border-b border-linha bg-superficie px-4 sm:px-8">
+          <p className="m-0 font-semibold">
+            <span className="lg:hidden">{ambiente.nomeLoja} · </span>
+            {saudacao()}, {perfil.nome}!
+          </p>
+        </header>
+
+        {semInternet && (
+          <div role="status" className="sticky top-0 z-10 bg-aviso-fundo px-4 py-3 font-semibold text-aviso sm:px-8">
+            Sem internet. Você pode continuar preenchendo. Para salvar, espere a conexão voltar.
+          </div>
+        )}
+
+        <main id="conteudo" className="flex-1" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Celular e tablet em pé: barra inferior fixa (6.3). */}
+      <nav aria-label="Principal" className="sem-impressao fixed inset-x-0 bottom-0 z-20 flex border-t border-linha bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {itens.map((i) => (
+          <NavLink key={i.para} to={i.para} end={i.fim ?? false} data-tour={i.tour} className={classeInferior}><Icone nome={i.icone} />{i.rotulo}</NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

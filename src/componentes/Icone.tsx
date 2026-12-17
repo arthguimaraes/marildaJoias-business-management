@@ -1,0 +1,17 @@
+/** Ícones em SVG embutido, sempre acompanhados de texto visível (5.1). */
+const caminhos = {
+  inicio: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  ajustes: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.6 4a8.6 8.6 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a8 8 0 0 0-2.2-1.3L15.5 3h-4l-.4 2.4a8 8 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a8.6 8.6 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a8 8 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z',
+  diagnostico: 'M3 12h4l3-8 4 16 3-8h4',
+  sair: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h11',
+} as const;
+
+export type NomeIcone = keyof typeof caminhos;
+
+export function Icone({ nome, tamanho = 24 }: { nome: NomeIcone; tamanho?: number }) {
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={caminhos[nome]} />
+    </svg>
+  );
+}

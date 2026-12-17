@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   test: {
@@ -8,6 +9,15 @@ export default defineConfig({
           name: 'dominio',
           include: ['src/dominio/**/*.test.ts'],
           environment: 'node',
+        },
+      },
+      {
+        plugins: [react()],
+        test: {
+          name: 'interface',
+          include: ['src/**/*.test.tsx', 'src/servicos/**/*.test.ts'],
+          environment: 'jsdom',
+          setupFiles: ['testes/preparar-interface.ts'],
         },
       },
       {

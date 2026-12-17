@@ -30,6 +30,30 @@ jobs:
         run: npm run cobertura
       - name: Banco, rápido (PGlite)
         run: npm run test:banco
+      - name: Interface (componentes, axe, teclado)
+        run: npm run test:interface
+      - name: Construir (modo e2e, sem dados reais)
+        run: npm run build -- --mode e2e
+      - name: Orçamento de arquivos (18.3)
+        run: npm run size
+
+  telas:
+    name: Telas (${{ matrix.motor }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        motor: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.motor }}
+      - name: Fluxos em 1366 × 768 e 390 × 844 (22.1)
+        run: npx playwright test --project="${{ matrix.motor }}-*" --trace off
 
   banco-fiel:
     name: Banco, fiel (PostgreSQL ${{ matrix.versao }})

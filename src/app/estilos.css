@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fontes/atkinson-hyperlegible-next-latin.woff2') format('woff2');
+}
+
+/* Tokens de 5.3. Tema claro único. */
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  --color-fundo: #faf8fb;
+  --color-superficie: #ffffff;
+  --color-texto: #241b2e;
+  --color-texto-2: #5a5064;
+  --color-marca: #5b2c74;
+  --color-marca-forte: #47205c;
+  --color-marca-suave: #f1e8f5;
+  --color-sucesso: #1c6b45;
+  --color-sucesso-fundo: #e6f4ec;
+  --color-aviso: #7a4b00;
+  --color-aviso-fundo: #fff3dc;
+  --color-perigo: #a3262a;
+  --color-perigo-fundo: #fdecec;
+  --color-info: #1b4f91;
+  --color-info-fundo: #e8f0fa;
+  --color-borda-campo: #85798f;
+  --color-linha: #e4dee9;
+  --color-foco: #1f5fbf;
+  --color-ouro: #a9843a;
+
+  /* Tamanhos em rem: acompanham o "Tamanho do texto" (Normal 18, Grande 20, Muito grande 23). */
+  --text-apoio: 0.8889rem;   /* 16 px */
+  --text-corpo: 1rem;        /* 18 px */
+  --text-bloco: 1.1667rem;   /* 21 px */
+  --text-titulo: 1.5556rem;  /* 28 px */
+  --text-valor: 1.7778rem;   /* 32 px */
+
+  --radius-canto: 10px;
+}
+
+/* Base: 1rem = 18 px no tamanho Normal. A raiz muda com o ajuste do texto. */
+html {
+  font-size: 112.5%;
+  -webkit-text-size-adjust: 100%;
+}
+html[data-tamanho-texto='grande'] { font-size: 125%; }
+html[data-tamanho-texto='muito-grande'] { font-size: 143.75%; }
+
+body {
+  margin: 0;
+  background: var(--color-fundo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+  font-size: var(--text-corpo);
+  line-height: 1.5;
+}
+
+/* Foco sempre visível: contorno de 3 px (5.3). */
+:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.numeros { font-variant-numeric: tabular-nums; }
+
+/* Movimento: só opacity e transform, até 150 ms, desligado com prefers-reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+dialog::backdrop { background: rgb(36 27 46 / 0.45); }
+
+@media print {
+  .sem-impressao { display: none !important; }
+}

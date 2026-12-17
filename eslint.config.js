@@ -14,7 +14,7 @@ const zonasModulos = MODULOS.map((m) => ({
 }));
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'desktop/src-tauri/target', 'worker/.wrangler', 'public/sw.js'] },
+  { ignores: ['.size-limit.cjs', 'dist', 'coverage', 'node_modules', 'desktop/src-tauri/target', 'worker/.wrangler', 'public/sw.js'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -57,5 +57,6 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
-  { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
+  { files: ['**/*.js', '**/*.cjs'], ...tseslint.configs.disableTypeChecked },
+  { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: { require: 'readonly', module: 'writable' } } },
 );

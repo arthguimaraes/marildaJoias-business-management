@@ -1,0 +1,66 @@
+import type { Page, Route } from '@playwright/test';
+
+/**
+ * Simula o Supabase nos testes de interface: login e funções do banco. Só para verificar telas;
+ * as regras de acesso são testadas no banco de verdade (testes/banco).
+ */
+export interface Simulacao {
+  senhaCerta?: string;
+  perfil?: { id: string; nome: string; papel: 'dona' | 'suporte' } | null;
+}
+
+function jwt(sub: string): string {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, exp, role: 'authenticated', aud: 'authenticated' })}.assinatura`;
+}
+
+export async function simularSupabase(pagina: Page, s: Simulacao = {}): Promise<void> {
+  const senha = s.senhaCerta ?? 'tres palavras faceis';
+  const perfil = s.perfil === undefined ? { id: 'p1', nome: 'Marilda', papel: 'dona' as const } : s.perfil;
+  const json = (route: Route, status: number, corpo: unknown) =>
+    route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(corpo) });
+
+  await pagina.route('https://simulado.supabase.test/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    }
+    const url = new URL(req.url());
+    if (url.pathname === '/auth/v1/token') {
+      const corpo = req.postDataJSON() as { password?: string };
+      if (corpo.password !== senha) return json(route, 400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      const agora = Math.floor(Date.now() / 1000);
+      return json(route, 200, {
+        access_token: jwt('u1'), token_type: 'bearer', expires_in: 3600, expires_at: agora + 3600, refresh_token: 'r1',
+        user: { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'dona@teste.com', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
+      });
+    }
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+    if (url.pathname === '/rest/v1/rpc/meu_perfil') {
+      return perfil ? json(route, 200, [perfil]) : json(route, 400, { code: 'P0001', message: 'SEM_ACESSO' });
+    }
+    if (url.pathname === '/rest/v1/rpc/ping') return json(route, 200, new Date().toISOString());
+    if (url.pathname === '/rest/v1/rpc/diagnostico_basico') {
+      if (perfil?.papel !== 'suporte') return json(route, 400, { code: 'P0001', message: 'SEM_PERMISSAO' });
+      return json(route, 200, {
+        versao_banco: '17.12', hoje: '2026-12-17', tamanho_banco_bytes: 12_000_000,
+        contagens: { produtos: 0, clientes: 0, vendas: 0, recebimentos: 0, movimentos_estoque: 0 },
+        ultimo_backup: null, integridade_total: 0, integridade_problemas: [],
+      });
+    }
+    return json(route, 404, { message: 'não simulado' });
+  });
+}
+
+export async function entrar(pagina: Page, senha = 'tres palavras faceis'): Promise<void> {
+  await pagina.goto('/');
+  await pagina.getByLabel('E-mail').fill('dona@teste.com');
+  await pagina.getByLabel('Senha', { exact: true }).fill(senha);
+  await pagina.getByRole('button', { name: 'Entrar no sistema' }).click();
+}
+
+/** RNF-06: nenhuma rolagem horizontal da página. */
+export async function semRolagemHorizontal(pagina: Page): Promise<boolean> {
+  return pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+}

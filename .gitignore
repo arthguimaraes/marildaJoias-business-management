@@ -3,6 +3,7 @@ dist/
 coverage/
 .env
 .env.*
+!.env.e2e
 !.env.exemplo
 *.local
 desktop/src-tauri/target/
