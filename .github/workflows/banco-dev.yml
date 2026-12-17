@@ -32,9 +32,9 @@ jobs:
       - name: Ligar ao projeto de desenvolvimento
         run: supabase link --project-ref "$SUPABASE_PROJETO_DEV" --password "$SUPABASE_DB_PASSWORD"
       - name: Migrações pendentes
-        run: supabase migration list --linked --password "$SUPABASE_DB_PASSWORD"
+        run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
       - name: Aplicar migrações
-        run: supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --yes
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
       - name: Conferir estrutura (RLS, anon, integridade)
         run: |
           cat > /tmp/conferir.sql <<'SQL'
@@ -47,7 +47,10 @@ jobs:
             where table_schema = 'public' and grantee in ('authenticated', 'anon') and privilege_type <> 'SELECT'
           union all select 'integridade', regra from public.verificar_integridade();
           SQL
-          supabase db query --linked -f /tmp/conferir.sql -o csv | tee /tmp/resultado.csv
+          set -o pipefail
+          supabase db query --remote --read-only -f /tmp/conferir.sql -o csv | tee /tmp/resultado.csv
+          # A consulta precisa ter rodado de verdade: sem a linha da versão, falha.
+          grep -q '^versao,' /tmp/resultado.csv || { echo "::error::A conferência não executou"; exit 1; }
           if grep -E '^(tabela_sem_rls|funcao_executavel_por_anon|escrita_do_navegador|integridade),' /tmp/resultado.csv; then
             echo "::error::Estrutura do banco de desenvolvimento fora do esperado"; exit 1
           fi
