@@ -42,19 +42,23 @@ jobs:
       - run: npm run size
       - name: Publicar na Cloudflare
         run: |
-          if [ "$AMBIENTE" = producao ]; then npx wrangler deploy --env producao; else npx wrangler deploy; fi
+          if [ "$AMBIENTE" = producao ]; then npx wrangler deploy --env producao; else npx wrangler deploy --env=""; fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Conferir o que foi publicado
         run: |
           if [ "$AMBIENTE" = producao ]; then URL=https://loja.aguimaraessm.workers.dev; else URL=https://loja-teste.aguimaraessm.workers.dev; fi
-          for i in 1 2 3 4 5 6; do curl -fsS "$URL/" -o /tmp/index.html && break; sleep 5; done
+          # A Cloudflare pode levar alguns segundos para servir a versão nova: tenta cada endereço até 1 min.
+          buscar() { for i in $(seq 1 12); do curl -fsS "$URL$1" -o "$2" && return 0; sleep 5; done; echo "::error::Não consegui abrir $URL$1"; return 1; }
+          buscar / /tmp/index.html
           grep -q '<div id="raiz">' /tmp/index.html
           curl -fsSI "$URL/" | tee /tmp/cabecalhos.txt
           grep -qi '^content-security-policy:.*frame-ancestors .none.' /tmp/cabecalhos.txt
           grep -qi '^strict-transport-security:' /tmp/cabecalhos.txt
           grep -qi '^x-content-type-options: nosniff' /tmp/cabecalhos.txt
-          curl -fsS "$URL/manifest.webmanifest" | grep -q '"display": "standalone"'
-          curl -fsS "$URL/sw.js" | grep -q 'CACHE_ARQUIVOS'
+          buscar /manifest.webmanifest /tmp/manifest.json
+          grep -q '"display": "standalone"' /tmp/manifest.json
+          buscar /sw.js /tmp/sw.js
+          grep -q 'CACHE_ARQUIVOS' /tmp/sw.js
           echo "Publicado em $URL"
