@@ -51,6 +51,10 @@ instalado pela web** (PWA). Os dois abrem o mesmo sistema e os mesmos dados.
 - ✅ Acesso por papéis (`dona` e `suporte`); sem perfil ativo, nenhum dado é devolvido
 - ✅ CI com lint, tipos, testes em PostgreSQL real, varredura de segredos e auditoria de dependências
 - ✅ Migrações aplicadas e conferidas automaticamente no Supabase de desenvolvimento
+- ✅ Login, papéis, moldura nos dois formatos, 18 componentes acessíveis e Diagnóstico do suporte
+- ✅ PWA instalável, publicado em [loja-teste.aguimaraessm.workers.dev](https://loja-teste.aguimaraessm.workers.dev)
+- ✅ Aplicativo para Windows (`.exe`, 2,9 MB), instalado, aberto e fechado sem sobrar processos no CI
+- ⏳ Medição no notebook real ([roteiro](docs/desempenho.md))
 
 ## Arquitetura
 
@@ -109,6 +113,8 @@ npm test
 | `npm run cobertura` | Cobertura das regras (mínimo de 95%) |
 | `npm run lint` | Lint, incluindo fronteiras entre módulos |
 | `npm run typecheck` | Verificação de tipos |
+| `npm run dev` | Sistema em `localhost:5173` (copie `.env.exemplo` para `.env.local`) |
+| `npx playwright test` | Testes de tela nos três navegadores |
 
 Para rodar os testes de banco em um PostgreSQL real, defina `TESTE_PG_URL`:
 
