@@ -2,8 +2,15 @@
 -- Pode rodar várias vezes: não duplica nada.
 
 -- Perfis das contas de teste (as contas em si foram criadas no painel do Supabase).
+-- A conta da dona foi recriada com o e-mail certo: o perfil existente passa para a conta nova.
+update public.perfis p set auth_user_id = v.id
+from (values
+  ('7efde3d1-1f81-4538-a2b8-946bb38bf174'::uuid)
+) v(id)
+where p.papel = 'dona' and p.auth_user_id is distinct from v.id;
+
 insert into public.perfis (auth_user_id, nome, papel) values
-  ('c9d41bac-f19c-4aa2-a372-c03d1f176302', 'Marilda', 'dona'),
+  ('7efde3d1-1f81-4538-a2b8-946bb38bf174', 'Marilda', 'dona'),
   ('c8791f13-fd36-4023-8fc6-cbbfa59e38fa', 'Suporte', 'suporte')
 on conflict (auth_user_id) do nothing;
 
