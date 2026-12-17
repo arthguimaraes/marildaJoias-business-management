@@ -1,159 +1,143 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { CampoData } from '../../componentes/CampoData';
-import { Escolha } from '../../componentes/Escolha';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Aviso } from '../../componentes/Aviso';
+import { Botao } from '../../componentes/Botao';
+import { CartaoValor } from '../../componentes/CartaoValor';
+import { Confirmacao } from '../../componentes/Confirmacao';
 import { Esqueleto } from '../../componentes/Esqueleto';
 import { EstadoErro } from '../../componentes/EstadoErro';
+import { EstadoVazio } from '../../componentes/EstadoVazio';
 import { Pagina } from '../../componentes/Pagina';
+import { SeletorPeriodo, usePeriodo } from '../../componentes/SeletorPeriodo';
+import { Situacao } from '../../componentes/Situacao';
 import { formatarDinheiro } from '../../dominio/dinheiro';
-import { hojeEmSaoPaulo } from '../../dominio/datas';
+import { dataPorExtenso, hojeEmSaoPaulo } from '../../dominio/datas';
+import { useChaveOperacao } from '../../servicos/operacao';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
-import { useResumoFinanceiro, useLancamentos } from './api';
+import { excluirLancamento, useLancamentos, useResumoFinanceiro, type Lancamento } from './api';
+import { rotuloCategoria } from './NovoLancamento';
 
-type Periodo = 'mes' | 'passado' | 'escolher';
-const PERIODOS: { valor: Periodo; rotulo: string }[] = [
-  { valor: 'mes', rotulo: 'Este mês' },
-  { valor: 'passado', rotulo: 'Mês passado' },
-  { valor: 'escolher', rotulo: 'Escolher' },
-];
-
-function intervaloPeriodo(valor: string, hoje: string): { de: string; ate: string } {
-  const d = new Date(`${hoje}T12:00:00Z`);
-  if (valor === 'mes') {
-    d.setUTCDate(1);
-    return { de: d.toISOString().slice(0, 10), ate: hoje };
-  }
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  d.setUTCDate(1);
-  const de = d.toISOString().slice(0, 10);
-  d.setUTCMonth(d.getUTCMonth() + 1);
-  d.setUTCDate(0);
-  return { de, ate: d.toISOString().slice(0, 10) };
+/** Taxas das formas de pagamento: o que foi recebido e não ficou no caixa. */
+export function taxasDoPeriodo(r: { recebido: number; outras_receitas: number; despesas_pagas: number; sobrou_no_caixa: number }) {
+  return Math.max(0, r.recebido + r.outras_receitas - r.despesas_pagas - r.sobrou_no_caixa);
 }
 
-/** Financeiro (7.8): Vendido, Recebido, Falta receber; abaixo, Despesas, Sobrou no caixa, Lucro estimado. */
+/** 7.8 Financeiro. */
 export function Financeiro() {
   const hoje = hojeEmSaoPaulo();
-  const [periodo, setPeriodo] = useState<Periodo>('mes');
-  const [deManual, setDeManual] = useState<string>(intervaloPeriodo('mes', hoje).de);
-  const [ateManual, setAteManual] = useState<string>(hoje);
+  const local = useLocation();
+  const avisoInicial = (local.state as { aviso?: string } | null)?.aviso ?? '';
+  const [aviso, setAviso] = useState(avisoInicial);
+  const periodo = usePeriodo(hoje);
+  const { de, ate } = periodo.intervalo;
+  const resumo = useResumoFinanceiro(periodo.invalido ? '' : de, periodo.invalido ? '' : ate);
+  const lancamentos = useLancamentos(periodo.invalido ? '' : de, periodo.invalido ? '' : ate);
+  const cliente = useQueryClient();
+  const operacao = useChaveOperacao();
+  const [excluindo, setExcluindo] = useState<Lancamento | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erroExcluir, setErroExcluir] = useState('');
 
-  const { de: deEfetivo, ate: ateEfetivo } = useMemo(() => {
-    if (periodo === 'escolher') return { de: deManual, ate: ateManual };
-    return intervaloPeriodo(periodo, hoje);
-  }, [periodo, deManual, ateManual, hoje]);
-
-  const resumo = useResumoFinanceiro(deEfetivo, ateEfetivo);
-  const lancamentos = useLancamentos(deEfetivo, ateEfetivo);
-
-  const carregando = resumo.isPending || lancamentos.isPending;
-  if (carregando || !resumo.data || !lancamentos.data) return <Pagina titulo="Financeiro"><Esqueleto linhas={6} /></Pagina>;
-  if (resumo.isError || lancamentos.isError) {
-    return (
-      <Pagina titulo="Financeiro">
-        <EstadoErro mensagem={mensagemDeErro(codigoDoErro(resumo.error ?? lancamentos.error), 'ler')} />
-      </Pagina>
-    );
+  async function excluir() {
+    if (!excluindo) return;
+    setOcupado(true);
+    setErroExcluir('');
+    try {
+      await excluirLancamento(operacao.chave(), excluindo.id);
+      operacao.renovar();
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: ['lancamentos'] }),
+        cliente.invalidateQueries({ queryKey: ['resumo-financeiro'] }),
+      ]);
+      setAviso(`"${excluindo.descricao}" foi apagado.`);
+      setExcluindo(null);
+    } catch (e) {
+      setErroExcluir(mensagemDeErro(codigoDoErro(e)));
+    } finally {
+      setOcupado(false);
+    }
   }
-  const r = resumo.data;
-  const lista = lancamentos.data;
 
-  const acoes = (
-    <button type="button" className="botao-link" onClick={() => { }} data-tour="financeiro-novo-lancamento">Novo lançamento</button>
-  );
+  const r = resumo.data;
+  const lista = lancamentos.data ?? [];
+  const temDespesas = lista.some((l) => l.tipo === 'despesa');
 
   return (
-    <Pagina titulo="Financeiro" acoes={acoes}>
-      <section aria-labelledby="periodo" className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
-        <h2 id="periodo" className="m-0 text-bloco font-semibold">Período</h2>
-        <Escolha rotulo="Escolha o período" opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} tour="financeiro-periodo" />
-        {periodo === 'escolher' && (
-          <div className="flex flex-wrap gap-3">
-            <CampoData rotulo="De" valor={deManual} aoMudar={setDeManual} hoje={hoje} tour="financeiro-de" />
-            <CampoData rotulo="Até" valor={ateManual} aoMudar={setAteManual} hoje={hoje} tour="financeiro-ate" />
-          </div>
-        )}
-        <p className="m-0 text-texto-2">
-          {deEfetivo} a {ateEfetivo}{deEfetivo === ateEfetivo ? ' (este dia)' : ''}.
-        </p>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-3" data-tour="financeiro-blocos">
-        <div className="rounded-canto border border-linha bg-superficie p-5" data-tour="financeiro-vendido">
-          <h3 className="m-0 text-bloco font-semibold">Vendido</h3>
-          <p className="m-0 text-2xl font-semibold numeros">{formatarDinheiro(r.vendido)}</p>
-          <p className="m-0 text-apoio text-texto-2">Tudo o que você vendeu no período, pago ou não.</p>
-        </div>
-        <div className="rounded-canto border border-linha bg-superficie p-5" data-tour="financeiro-recebido">
-          <h3 className="m-0 text-bloco font-semibold">Recebido</h3>
-          <p className="m-0 text-2xl font-semibold numeros">{formatarDinheiro(r.recebido)}</p>
-          <p className="m-0 text-apoio text-texto-2">Dinheiro que entrou no período, inclusive de vendas antigas.</p>
-        </div>
-        <div className="rounded-canto border border-linha bg-superficie p-5" data-tour="financeiro-falta">
-          <h3 className="m-0 text-bloco font-semibold">Falta receber</h3>
-          <p className="m-0 text-2xl font-semibold numeros">{formatarDinheiro(r.falta_receber)}</p>
-          <p className="m-0 text-apoio text-texto-2">O que suas clientes ainda devem hoje, de qualquer época.</p>
-          {r.atrasado > 0 && (
-            <p className="m-0 font-semibold text-perigo" data-tour="financeiro-atrasado">{formatarDinheiro(r.atrasado)} atrasado</p>
-          )}
-        </div>
-      </section>
-
-      <section aria-labelledby="caixa" className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5" data-tour="financeiro-caixa">
-        <h2 id="caixa" className="m-0 text-bloco font-semibold">Sobrou no caixa</h2>
-        <p className="m-0 text-2xl font-semibold numeros" data-tour="financeiro-sobrou">{formatarDinheiro(r.sobrou_no_caixa)}</p>
-        <p className="m-0 text-texto-2">Recebido − taxas + outras receitas − despesas pagas.</p>
-      </section>
-
-      <section aria-labelledby="lucro" className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5" data-tour="financeiro-lucro">
-        <h2 id="lucro" className="m-0 text-bloco font-semibold">Lucro estimado</h2>
-        <p className="m-0 text-2xl font-semibold numeros" data-tour="financeiro-lucro-valor">{formatarDinheiro(r.lucro_estimado)}</p>
-        <p className="m-0 text-apoio text-texto-2">Sempre uma estimativa: custo das peças, perdas, taxas e despesas já descontados.</p>
-        {r.estimativa_incompleta && (
-          <p className="m-0 font-semibold text-aviso" data-tour="financeiro-estimativa-incompleta">
-            Estimativa incompleta: {String(r.itens_sem_custo)} {r.itens_sem_custo === 1 ? 'peça vendida' : 'peças vendidas'} estão sem preço de custo.
-            <Link to="/produtos" className="text-marca">Completar custos</Link>.
-          </p>
-        )}
-        {!r.estimativa_incompleta && r.custo_pecas === 0 && r.vendido > 0 && (
-          <p className="m-0 text-apoio text-texto-2">Nenhuma peça vendida no período tem preço de custo cadastrado.</p>
-        )}
-        <details className="mt-4 text-texto-2 text-sm" data-tour="financeiro-como-chegamos">
-          <summary className="font-semibold cursor-pointer">Como chegamos nesse valor</summary>
-          <ul className="m-0 flex flex-col gap-2 mt-2 text-texto-2" data-tour="financeiro-fórmula">
-            <li>Vendido: {formatarDinheiro(r.vendido)}</li>
-            <li>− Custo das peças: {formatarDinheiro(r.custo_pecas)}</li>
-            <li>− Perdas: {formatarDinheiro(r.perdas)}</li>
-            <li>− Taxas: {formatarDinheiro(Math.max(0, r.vendido - r.recebido))}</li>
-            <li>+ Outras receitas: {formatarDinheiro(r.outras_receitas)}</li>
-            <li>− Despesas pagas (exceto mercadoria): {formatarDinheiro(r.despesas_pagas)}</li>
-          </ul>
-        </details>
-      </section>
-
-      <section aria-labelledby="lancamentos" className="flex flex-col gap-3" data-tour="financeiro-lancamentos">
-        <div className="flex items-basename justify-between gap-3">
-          <h2 className="m-0 text-bloco font-semibold">Despesas e outras receitas</h2>
-          <p className="m-0 text-texto-2">Pagas e a vencer no período.</p>
-        </div>
-        {lista.length === 0 ? (
-          <p className="m-0 text-texto-2">Você ainda não anotou despesas ou receitas neste período.</p>
+    <Pagina titulo="Financeiro"
+      acoes={<Link to="/financeiro/novo" data-tour="financeiro-novo" className="botao-link principal">Anotar despesa ou receita</Link>}>
+      <div className="flex flex-col gap-5">
+        {aviso && <Aviso aoFechar={() => { setAviso(''); }}>{aviso}</Aviso>}
+        <SeletorPeriodo estado={periodo} hoje={hoje} tour="financeiro-periodo" />
+        {resumo.isError ? (
+          <EstadoErro mensagem={mensagemDeErro(codigoDoErro(resumo.error))} />
+        ) : !r ? (
+          periodo.invalido ? null : <Esqueleto linhas={4} />
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0" data-tour="financeiro-lista-lancamentos">
-            {lista.map((l) => (
-              <li key={l.id} className="flex items-center justify-between gap-3 border-b border-linha pb-2 last:border-b-0 last:pb-0">
-                <div className="flex flex-col gap-1">
-                  <span className="font-semibold">{l.descricao}</span>
-                  <span className="text-texto-2">{l.categoria} · {l.vencimento}{l.pago_em ? ` · pago em ${l.pago_em}` : ''}</span>
-                </div>
-                <span className={`numeros font-semibold ${l.tipo === 'despesa' ? 'text-perigo' : 'text-sucesso'}`}>
-                  {l.tipo === 'despesa' ? '−' : '+'} {formatarDinheiro(l.valor)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="grid gap-3 sm:grid-cols-2" data-tour="financeiro-cartoes">
+              <CartaoValor titulo="Vendido" valor={r.vendido} tour="financeiro-vendido" />
+              <CartaoValor titulo="Recebido" valor={r.recebido} tour="financeiro-recebido" />
+              <CartaoValor titulo="Falta receber" valor={r.falta_receber} para="/receber" tour="financeiro-falta" />
+              <CartaoValor titulo="Despesas pagas" valor={r.despesas_pagas} tour="financeiro-despesas" />
+              <CartaoValor titulo="Sobrou no caixa" valor={r.sobrou_no_caixa} tour="financeiro-caixa" />
+              <CartaoValor titulo="Lucro estimado" valor={r.lucro_estimado} tour="financeiro-lucro"
+                explicacao="É uma estimativa: usa o preço de custo das peças vendidas." />
+            </div>
+            <section aria-labelledby="titulo-formula" className="rounded-canto border-2 p-4" data-tour="financeiro-formula">
+              <h2 id="titulo-formula" className="m-0 mb-2 text-lg font-semibold">Como cheguei no lucro estimado</h2>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 numeros">
+                <li>Recebido: {formatarDinheiro(r.recebido)}</li>
+                <li>+ Outras receitas: {formatarDinheiro(r.outras_receitas)}</li>
+                <li>− Custo das peças vendidas: {formatarDinheiro(r.custo_pecas)}</li>
+                <li>− Despesas pagas: {formatarDinheiro(r.despesas_pagas)}</li>
+                <li>− Taxas das formas de pagamento: {formatarDinheiro(taxasDoPeriodo(r))}</li>
+                <li>− Perdas: {formatarDinheiro(r.perdas)}</li>
+                <li className="font-semibold">= Lucro estimado: {formatarDinheiro(r.lucro_estimado)}</li>
+              </ul>
+            </section>
+            {r.estimativa_incompleta && (
+              <p role="status" className="m-0 rounded-canto bg-aviso-fundo p-3 text-aviso">
+                Estimativa incompleta: {r.itens_sem_custo} {r.itens_sem_custo === 1 ? 'peça vendida está' : 'peças vendidas estão'} sem preço de custo.{' '}
+                <Link to="/produtos?sem_custo=1" data-tour="financeiro-completar-custos" className="font-semibold underline">Completar custos</Link>
+              </p>
+            )}
+          </>
         )}
-      </section>
+        <section aria-labelledby="titulo-lancamentos" className="flex flex-col gap-2">
+          <h2 id="titulo-lancamentos" className="m-0 text-lg font-semibold">Despesas e outras receitas</h2>
+          {lancamentos.isError ? (
+            <EstadoErro mensagem={mensagemDeErro(codigoDoErro(lancamentos.error))} />
+          ) : lancamentos.isPending ? (
+            periodo.invalido ? null : <Esqueleto linhas={3} />
+          ) : (
+            <>
+              {!temDespesas && <EstadoVazio mensagem="Você ainda não anotou despesas deste mês." />}
+              {lista.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {lista.map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-canto border-2 p-3">
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-semibold">{l.descricao}</span>
+                        <span>{l.tipo === 'despesa' ? 'Despesa' : 'Receita'} · {rotuloCategoria(l.categoria)} · vence {dataPorExtenso(l.vencimento, hoje)}</span>
+                      </div>
+                      <span className="numeros font-semibold">{l.tipo === 'despesa' ? '−' : '+'} {formatarDinheiro(l.valor)}</span>
+                      <Situacao texto={l.pago_em ? 'Pago' : 'A pagar'} tom={l.pago_em ? 'sucesso' : 'aviso'} />
+                      <Botao variante="perigo" tour="financeiro-apagar" onClick={() => { setErroExcluir(''); setExcluindo(l); }}>Apagar</Botao>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+      <Confirmacao aberta={excluindo !== null} titulo="Apagar este lançamento?" perigo
+        textoConfirmar="Sim, apagar" textoVoltar="Não apagar" ocupado={ocupado}
+        aoConfirmar={() => { void excluir(); }} aoVoltar={() => { setExcluindo(null); }}>
+        <p className="m-0">{excluindo?.descricao}: {excluindo ? formatarDinheiro(excluindo.valor) : ''}. Ele sai das contas do período. O registro fica no histórico.</p>
+        {erroExcluir && <EstadoErro mensagem={erroExcluir} />}
+      </Confirmacao>
     </Pagina>
   );
 }
