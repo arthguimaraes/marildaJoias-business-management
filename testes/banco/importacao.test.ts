@@ -196,3 +196,21 @@ describe('regras e limites (16.6)', () => {
     expect(performance.now() - inicio).toBeLessThan(5000);
   });
 });
+
+describe('leitura das linhas em revisão', () => {
+  it('lista as linhas com o cadastro existente ao lado', async () => {
+    await um('select public.salvar_produto($1, $2, null, 1) as r', [chave(), JSON.stringify({ nome: 'Anel Leitura', categoria_id: aneis, preco_venda: 5000 })]);
+    const id = await nova('produtos', [
+      { numero: 2, dados: { nome: 'Anel Leitura', categoria: 'Anéis', preco_venda: 5000, quantidade: 1 } },
+      { numero: 3, dados: { nome: 'Peça única de leitura', categoria: 'Anéis', preco_venda: 900, quantidade: 1 } },
+    ]);
+    await analisar(id);
+    const r = await um<{ numero: number; repetido: string | null; existente: { nome: string; categoria: string } | null }[]>(
+      'select public.linhas_importacao($1) as r', [id]);
+    expect(r.map((l) => l.numero)).toEqual([2, 3]);
+    expect(r[0]!.repetido).not.toBeNull();
+    expect(r[0]!.existente).toMatchObject({ nome: 'Anel Leitura', categoria: 'Anéis' });
+    expect(r[1]!.existente).toBeNull();
+    expect(await erro('select public.linhas_importacao($1)', [crypto.randomUUID()])).toContain('NAO_ENCONTRADO');
+  });
+});
