@@ -41,7 +41,9 @@ export function Ajustes() {
       <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
         <h2 className="m-0 text-bloco font-semibold">Cadastros</h2>
         <div className="flex flex-wrap gap-3">
+          <Link to="/ajustes/loja" className="botao-link" data-tour="ajustes-loja">Loja</Link>
           <Link to="/ajustes/categorias" className="botao-link" data-tour="ajustes-categorias">Categorias</Link>
+          <Link to="/ajustes/formas" className="botao-link" data-tour="ajustes-formas">Formas de pagamento</Link>
           <Link to="/ajustes/fornecedores" className="botao-link" data-tour="ajustes-fornecedores">Fornecedores</Link>
         </div>
       </section>
