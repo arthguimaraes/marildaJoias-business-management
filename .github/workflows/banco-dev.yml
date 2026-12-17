@@ -48,7 +48,8 @@ jobs:
           union all select 'integridade', regra from public.verificar_integridade();
           SQL
           set -o pipefail
-          supabase db query --remote --read-only -f /tmp/conferir.sql -o csv | tee /tmp/resultado.csv
+          supabase db query --remote --yes -f /tmp/conferir.sql -o csv | tee /tmp/resultado.csv
+          # Só consultas (select). --yes porque verificar_integridade() é fechada ao papel somente leitura.
           # A consulta precisa ter rodado de verdade: sem a linha da versão, falha.
           grep -q '^versao,' /tmp/resultado.csv || { echo "::error::A conferência não executou"; exit 1; }
           if grep -E '^(tabela_sem_rls|funcao_executavel_por_anon|escrita_do_navegador|integridade),' /tmp/resultado.csv; then
