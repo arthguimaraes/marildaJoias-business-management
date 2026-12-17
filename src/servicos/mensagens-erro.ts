@@ -94,6 +94,7 @@ const MENSAGENS: Record<string, string> = {
   DESCRICAO_INVALIDA: 'Escreva o que é este lançamento, com até 200 letras.',
   LANCAMENTO_EXCLUIDO: 'Este lançamento já foi excluído. Volte para a lista.',
   PAGAMENTO_FUTURO: 'A data de pagamento não pode ser depois de hoje.',
+  ITENS_INVALIDOS_DEVOLUCAO: 'Escolha pelo menos uma peça que voltou.',
   MOTIVO_INVALIDO: 'Escolha o motivo da devolução.',
   VENDA_SEM_ITENS: 'Marque pelo menos uma peça para devolver.',
   DEVOLUCAO_ACIMA_DO_VENDIDO: 'A quantidade passa do que ainda pode ser devolvido nesta venda. Confira e tente de novo.',

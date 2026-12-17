@@ -43,3 +43,22 @@ export function useEsconderValores(): [boolean, () => void] {
   }, []);
   return [valor, alternar];
 }
+
+export interface Aniversariante { cliente_id: string; nome: string; whatsapp: string | null; dia: number; mes: number; faltam: number }
+
+/** Aniversariantes da semana (RF-20). */
+export function useAniversariantes() {
+  return useQuery({ queryKey: ['aniversariantes-semana'], queryFn: ({ signal }) => rpc<Aniversariante[]>('aniversariantes_semana', {}, signal) });
+}
+
+/** Mensagem pronta de parabéns (RF-20). */
+export function mensagemParabens(nome: string): string {
+  const primeiro = nome.trim().split(/\s+/)[0] ?? nome;
+  return `Oi, ${primeiro}! Feliz aniversário! Que seu dia seja lindo. Um abraço da Marilda Joias.`;
+}
+
+export function quandoFaz(faltam: number): string {
+  if (faltam === 0) return 'hoje';
+  if (faltam === 1) return 'amanhã';
+  return `em ${String(faltam)} dias`;
+}

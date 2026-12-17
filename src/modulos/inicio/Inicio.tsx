@@ -8,7 +8,26 @@ import { dataPorExtenso } from '../../dominio/datas';
 import { formatarDinheiro } from '../../dominio/dinheiro';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { usePerfil } from '../../servicos/sessao';
-import { baseVazia, useEsconderValores, usePainel, type Painel } from './api';
+import { linkWhatsApp } from '../vendas/api';
+import { baseVazia, mensagemParabens, quandoFaz, useAniversariantes, useEsconderValores, usePainel, type Painel } from './api';
+
+function Aniversariantes() {
+  const q = useAniversariantes();
+  if (!Array.isArray(q.data) || q.data.length === 0) return null;
+  return (
+    <section aria-labelledby="aniversarios" className="flex flex-col gap-2" data-tour="inicio-aniversarios">
+      <h2 id="aniversarios" className="m-0 text-bloco">Aniversários da semana</h2>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {q.data.map((a) => (
+          <li key={a.cliente_id} className="flex items-center justify-between gap-3">
+            <Link to={`/clientes/${a.cliente_id}`}>{a.nome} · {quandoFaz(a.faltam)}</Link>
+            {a.whatsapp && <a className="botao-link secundario" href={linkWhatsApp(a.whatsapp, mensagemParabens(a.nome))} target="_blank" rel="noreferrer" data-tour="inicio-parabens">Mandar parabéns</a>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function vezes(n: number, um: string, varios: string) {
   return `${String(n)} ${n === 1 ? um : varios}`;
@@ -120,6 +139,7 @@ function Blocos({ p, v }: { p: Painel; v: (c: number) => string }) {
           </ul>
         </section>
       )}
+      <Aniversariantes />
       {p.mais_vendidos.length > 0 && (
         <section aria-labelledby="mais-vendidos" className="flex flex-col gap-2" data-tour="inicio-mais-vendidos">
           <h2 id="mais-vendidos" className="m-0 text-bloco">Mais vendidos no mês</h2>

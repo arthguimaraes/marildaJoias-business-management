@@ -208,3 +208,18 @@ describe('itens_sem_custo + completar_custo (RF-50, RN-22)', () => {
     expect(await erro('select public.completar_custo($1, $2, $3)', [chave(), meu!.id, 5000])).toContain('CUSTO_JA_PREENCHIDO');
   });
 });
+
+describe('exportar_tudo (RF-59)', () => {
+  it('traz as quatro listas e o saldo a receber em centavos', async () => {
+    const r = await um<{ clientes: { nome: string }[]; produtos: { nome: string }[]; vendas: unknown[]; a_receber: { saldo: number }[] }>(
+      'select public.exportar_tudo() as r');
+    expect(r.produtos.some((p) => p.nome === 'Anel sem custo')).toBe(true);
+    expect(r.clientes.some((c) => c.nome === 'Aniversariante')).toBe(true);
+    expect(r.vendas.length).toBeGreaterThan(0);
+    expect(r.a_receber.every((a) => Number.isInteger(a.saldo) && a.saldo > 0)).toBe(true);
+  });
+  it('recusa quem não está logado', async () => {
+    const m = await db.query('select has_function_privilege(\'anon\', \'public.exportar_tudo()\', \'execute\') as p');
+    expect(m.rows[0]?.p).toBe(false);
+  });
+});

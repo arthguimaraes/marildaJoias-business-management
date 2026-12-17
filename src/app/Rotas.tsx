@@ -40,6 +40,7 @@ const RelatorioDetalhe = lazy(() => import('../modulos/relatorios/RelatorioDetal
 const NovoLancamento = lazy(() => import('../modulos/financeiro/NovoLancamento').then((m) => ({ default: m.NovoLancamento })));
 const CompletarCustos = lazy(() => import('../modulos/financeiro/CompletarCustos').then((m) => ({ default: m.CompletarCustos })));
 const CorrigirVenda = lazy(() => import('../modulos/vendas/NovaVenda').then((m) => ({ default: m.CorrigirVenda })));
+const DevolverVenda = lazy(() => import('../modulos/vendas/DevolverVenda').then((m) => ({ default: m.DevolverVenda })));
 const VendaSalva = lazy(() => import('../modulos/vendas/VendaSalva').then((m) => ({ default: m.VendaSalva })));
 const Diagnostico = lazy(() => import('../modulos/diagnostico/Diagnostico').then((m) => ({ default: m.Diagnostico })));
 
@@ -89,6 +90,7 @@ export function Rotas() {
             <Route path="clientes/:id/editar" element={<FormCliente />} />
             <Route path="vendas" element={<ListaVendas />} />
             <Route path="vendas/:id" element={<DetalheVenda />} />
+            <Route path="vendas/:id/devolver" element={<DevolverVenda />} />
             <Route path="vendas/:id/corrigir" element={<CorrigirVenda />} />
             <Route path="vendas/nova" element={<NovaVenda />} />
             <Route path="vendas/:id/salva" element={<VendaSalva />} />

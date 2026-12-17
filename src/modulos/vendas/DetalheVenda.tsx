@@ -104,6 +104,7 @@ export function DetalheVenda() {
           <div className="flex flex-col gap-3">
             {pendentes.length > 0 && <Botao variante="secundario" tour="venda-vencimentos" onClick={() => { setDialogo('vencimentos'); }}>Mudar data de vencimento</Botao>}
             <Botao variante="secundario" tour="venda-editar" onClick={() => { setDialogo('editar'); }}>Editar observação ou cliente</Botao>
+            {v.itens.length > 0 && <Link className="botao-link secundario text-center" to={`/vendas/${v.id}/devolver`} data-tour="venda-devolver">Devolver ou trocar peças</Link>}
             {v.tem_devolucao ? <Aviso>{mensagemDeErro('VENDA_COM_DEVOLUCAO')}</Aviso> : <>
               <Link className="botao-link secundario text-center" to={`/vendas/${v.id}/corrigir`} data-tour="venda-corrigir">Corrigir venda</Link>
               <Botao variante="perigo" tour="venda-cancelar" onClick={() => { setDialogo('cancelar'); }}>Cancelar venda</Botao>

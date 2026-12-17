@@ -134,3 +134,13 @@ export function alterarVencimentos(chave: string, id: string, parcelas: { vencim
 export function anularRecebimento(chave: string, recebimento: string, motivo: string) {
   return rpc('anular_recebimento', { p_chave: chave, p_recebimento: recebimento, p_motivo: motivo });
 }
+
+export interface ItemDevolucao { venda_item_id: string; quantidade: number; volta_ao_estoque: boolean }
+export type DestinoDevolucao = 'dinheiro' | 'credito' | 'troca';
+export interface DevolucaoRegistrada { id: string; valor: number; devolvido: number; credito: number; abatido: number }
+
+export function registrarDevolucao(chave: string, venda: string, itens: ItemDevolucao[], destino: DestinoDevolucao, forma: string | null, motivo: string) {
+  return rpc<DevolucaoRegistrada>('registrar_devolucao', {
+    p_chave: chave, p_venda: venda, p_itens: itens, p_destino: destino, p_forma: forma, p_motivo: motivo,
+  });
+}

@@ -31,3 +31,19 @@ describe('validarLoja', () => {
     expect(validarLoja({ ...ok, alerta: '101' }).alerta).toBeDefined();
   });
 });
+
+describe('Baixar meus dados (RF-59)', () => {
+  it('monta quatro abas com dinheiro em reais', async () => {
+    const { abasDosMeusDados } = await import('./meus-dados');
+    const abas = abasDosMeusDados({
+      clientes: [{ nome: 'Ana', telefone: null, whatsapp: '48999990000', email: null, aniversario: '05/03', endereco: null, observacoes: null, ativo: true, saldo: 15050 }],
+      produtos: [{ codigo: 'A1', nome: 'Anel', categoria: 'Anéis', preco_venda: 10000, preco_custo: null, quantidade: 2, tamanho: null, material: null, fornecedor: null, ativo: true }],
+      vendas: [{ numero: 7, data: '2026-12-01', tipo: 'prazo', cliente: 'Ana', total: 20000, status: 'aberta', observacoes: null }],
+      a_receber: [{ cliente: 'Ana', telefone: '48999990000', saldo: 15050 }],
+    });
+    expect(abas.map((a) => a.nome)).toEqual(['Clientes', 'Produtos', 'Vendas', 'A receber']);
+    expect(abas[0]!.linhas[1]![8]).toBe(150.5);
+    expect(abas[1]!.linhas[1]![4]).toBe('');
+    expect(abas[3]!.linhas[1]).toEqual(['Ana', '48999990000', 150.5]);
+  });
+});

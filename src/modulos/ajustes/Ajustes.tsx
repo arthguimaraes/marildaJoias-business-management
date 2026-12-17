@@ -9,6 +9,7 @@ import { Pagina } from '../../componentes/Pagina';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { definirTamanhoTexto, useTamanhoTexto, type TamanhoTexto } from '../../servicos/preferencias';
 import { usePerfil, useSessao } from '../../servicos/sessao';
+import { baixarMeusDados } from './meus-dados';
 
 const TAMANHOS = [
   { valor: 'normal', rotulo: 'Normal' },
@@ -23,6 +24,20 @@ export function Ajustes() {
   const [confirmarTodos, setConfirmarTodos] = useState(false);
   const [ocupado, setOcupado] = useState<'sair' | 'todos' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [baixando, setBaixando] = useState(false);
+  const [erroDados, setErroDados] = useState<string | null>(null);
+
+  async function baixarDados() {
+    setBaixando(true);
+    setErroDados(null);
+    try {
+      await baixarMeusDados();
+    } catch (e) {
+      setErroDados(mensagemDeErro(codigoDoErro(e)));
+    } finally {
+      setBaixando(false);
+    }
+  }
 
   async function executarSaida(todos: boolean) {
     setOcupado(todos ? 'todos' : 'sair');
@@ -47,6 +62,15 @@ export function Ajustes() {
           <Link to="/ajustes/fornecedores" className="botao-link" data-tour="ajustes-fornecedores">Fornecedores</Link>
           <Link to="/ajustes/copia" className="botao-link" data-tour="ajustes-copia">Cópia de segurança</Link>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">
+        <h2 className="m-0 text-bloco font-semibold">Meus dados</h2>
+        <p className="m-0 text-texto-2">Uma planilha do Excel com clientes, produtos, vendas e valores a receber.</p>
+        <div>
+          <Botao tour="ajustes-baixar-dados" ocupado={baixando} textoOcupado="Preparando a planilha…" onClick={() => { void baixarDados(); }}>Baixar meus dados</Botao>
+        </div>
+        {erroDados && <EstadoErro mensagem={erroDados} />}
       </section>
 
       <section className="flex flex-col gap-3 rounded-canto border border-linha bg-superficie p-5">

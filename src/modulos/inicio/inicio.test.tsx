@@ -37,7 +37,7 @@ beforeEach(() => { localStorage.clear(); vi.mocked(rpc).mockReset(); });
 
 describe('Início', () => {
   it('mostra os cartões e os blocos', async () => {
-    vi.mocked(rpc).mockResolvedValue(cheio);
+    vi.mocked(rpc).mockImplementation((nome) => Promise.resolve(nome === 'aniversariantes_semana' ? [] : cheio));
     montar();
     expect(await screen.findByText('Vendido hoje')).toBeTruthy();
     expect(screen.getAllByText(/Ana Souza/).length).toBeGreaterThan(0);
@@ -45,7 +45,7 @@ describe('Início', () => {
   });
 
   it('esconde os valores e lembra a escolha', async () => {
-    vi.mocked(rpc).mockResolvedValue(cheio);
+    vi.mocked(rpc).mockImplementation((nome) => Promise.resolve(nome === 'aniversariantes_semana' ? [] : cheio));
     montar();
     await screen.findByText('Vendido hoje');
     await userEvent.click(screen.getByRole('button', { name: /Esconder valores/ }));
@@ -55,7 +55,7 @@ describe('Início', () => {
   });
 
   it('mostra Vamos começar com a base vazia', async () => {
-    vi.mocked(rpc).mockResolvedValue(vazio);
+    vi.mocked(rpc).mockImplementation((nome) => Promise.resolve(nome === 'aniversariantes_semana' ? [] : vazio));
     montar();
     expect(await screen.findByText('Vamos começar')).toBeTruthy();
     expect(baseVazia(vazio)).toBe(true);
@@ -66,5 +66,15 @@ describe('Início', () => {
     vi.mocked(rpc).mockRejectedValue(new Error('falhou'));
     montar();
     expect(await screen.findByRole('button', { name: /tentar/i })).toBeTruthy();
+  });
+});
+
+describe('Início com aniversariantes', () => {
+  it('mostra o aniversariante com link de parabéns', async () => {
+    vi.mocked(rpc).mockImplementation((nome) => Promise.resolve(nome === 'aniversariantes_semana'
+      ? [{ cliente_id: 'c1', nome: 'Ana Souza', whatsapp: '48999990000', dia: 1, mes: 1, faltam: 0 }] : cheio));
+    montar();
+    expect(await screen.findByText(/Ana Souza · hoje/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Mandar parabéns' }).getAttribute('href')).toContain('wa.me/5548999990000');
   });
 });
