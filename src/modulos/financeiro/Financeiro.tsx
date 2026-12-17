@@ -99,7 +99,7 @@ export function Financeiro() {
             {r.estimativa_incompleta && (
               <p role="status" className="m-0 rounded-canto bg-aviso-fundo p-3 text-aviso">
                 Estimativa incompleta: {r.itens_sem_custo} {r.itens_sem_custo === 1 ? 'peça vendida está' : 'peças vendidas estão'} sem preço de custo.{' '}
-                <Link to="/produtos?sem_custo=1" data-tour="financeiro-completar-custos" className="font-semibold underline">Completar custos</Link>
+                <Link to="/financeiro/custos" data-tour="financeiro-completar-custos" className="font-semibold underline">Completar custos</Link>
               </p>
             )}
           </>

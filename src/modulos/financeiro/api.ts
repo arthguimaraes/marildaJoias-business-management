@@ -58,3 +58,19 @@ export function salvarLancamento(chave: string, d: LancamentoParaSalvar, id: str
 export function excluirLancamento(chave: string, id: string) {
   return rpc<{ id: string; excluido: boolean }>('excluir_lancamento', { p_chave: chave, p_id: id });
 }
+
+export interface ItemSemCusto { id: string; venda_id: string; data_venda: string; descricao: string; quantidade: number; total: number }
+
+/** Peças vendidas sem preço de custo no período (RF-50). */
+export function useItensSemCusto(de: string, ate: string) {
+  return useQuery({
+    queryKey: ['itens-sem-custo', de, ate],
+    queryFn: ({ signal }) => rpc<ItemSemCusto[]>('itens_sem_custo', { p_de: de, p_ate: ate }, signal),
+    enabled: !!de && !!ate,
+  });
+}
+
+/** Preenche o custo de uma peça vendida. Depois de preenchido, não muda (RN-22). */
+export function completarCusto(chave: string, item: string, custo: number) {
+  return rpc<unknown>('completar_custo', { p_chave: chave, p_venda_item: item, p_custo: custo });
+}

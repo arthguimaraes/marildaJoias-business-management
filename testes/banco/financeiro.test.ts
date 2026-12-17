@@ -195,3 +195,16 @@ describe('relatórios (RF-51) e aniversários (RF-47)', () => {
     expect(lista.find((x) => x.cliente_id === c)?.faltam).toBe(3);
   });
 });
+
+describe('itens_sem_custo + completar_custo (RF-50, RN-22)', () => {
+  it('lista só peça vendida sem custo; some depois de completar; custo não muda mais', async () => {
+    const p = await produto('Anel sem custo', 2, 10000, null);
+    const v = await vender(payload([{ produto_id: p, quantidade: 1, preco_unitario: 10000 }]));
+    const lista = () => rpc<{ id: string; venda_id: string }>('select * from public.itens_sem_custo($1, $2)', [dias(-1), dias(1)]);
+    const meu = (await lista()).find((i) => i.venda_id === v.id);
+    expect(meu).toBeDefined();
+    await rpc('select public.completar_custo($1, $2, $3)', [chave(), meu!.id, 3000]);
+    expect((await lista()).some((i) => i.venda_id === v.id)).toBe(false);
+    expect(await erro('select public.completar_custo($1, $2, $3)', [chave(), meu!.id, 5000])).toContain('CUSTO_JA_PREENCHIDO');
+  });
+});
