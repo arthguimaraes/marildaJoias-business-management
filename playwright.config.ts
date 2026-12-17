@@ -17,7 +17,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
+  // O service worker impede o Playwright de simular o Supabase no WebKit; o teste do PWA o liga.
+  use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block' },
   webServer: {
     command: 'npm run build -- --mode e2e && npx vite preview --port 4173 --strictPort',
     port: 4173,

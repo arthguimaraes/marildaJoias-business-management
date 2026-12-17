@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { entrar, simularSupabase } from './simulador';
 
+test.use({ serviceWorkers: 'allow' });
+
 test('PWA: manifesto instalável e service worker que não guarda a API (17.3)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Instalação medida no Chromium; WebKit e Firefox não instalam PWA da mesma forma');
   await simularSupabase(page);
