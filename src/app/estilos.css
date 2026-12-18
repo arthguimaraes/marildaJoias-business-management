@@ -29,7 +29,7 @@
   --color-info-fundo: #e8f0fa;
   --color-borda-campo: #85798f;
   --color-linha: #e4dee9;
-  --color-foco: #1f5fbf;
+  --color-foco: #7b3fa0;
   --color-ouro: #a9843a;
 
   /* Tamanhos em rem: acompanham o "Tamanho do texto" (Normal 18, Grande 20, Muito grande 23). */
@@ -110,6 +110,29 @@ dialog::backdrop { background: rgb(36 27 46 / 0.45); }
   }
 }
 :where(button, .botao-link, [role='button']):where(:not(:disabled, [aria-disabled='true'])):active {
-  transform: translateY(0);
+  transform: translateY(2px) scale(0.98);
   box-shadow: none;
 }
+
+/* Campos: borda e anel roxos que entram e saem em 150 ms ao receber foco. */
+:where(input, select, textarea) {
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+:where(input, select, textarea):focus-visible,
+:where(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
+  outline: none;
+  border-color: var(--color-foco);
+  box-shadow: 0 0 0 3px rgb(123 63 160 / 0.35);
+}
+:where(input[type='checkbox'], input[type='radio']):focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Troca de aba: o conteúdo surge com opacidade e leve subida, 150 ms. */
+@keyframes entrar-tela {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.tela-entrando { animation: entrar-tela 150ms ease-out; }

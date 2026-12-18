@@ -8,7 +8,7 @@ function arquivosDoAmbiente(env: Record<string, string>): Plugin {
     name: 'arquivos-do-ambiente',
     apply: 'build',
     generateBundle() {
-      const nome = env.VITE_NOME_LOJA ?? 'Loja';
+      const nome = env.VITE_NOME_LOJA ?? 'Marilda Jóias';
       const supabase = env.VITE_SUPABASE_URL ?? '';
       this.emitFile({
         type: 'asset',

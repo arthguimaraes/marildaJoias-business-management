@@ -7,6 +7,7 @@ import { ambiente } from '../../servicos/ambiente';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { emailLembrado } from '../../servicos/preferencias';
 import { useSessao } from '../../servicos/sessao';
+import { emailDoUsuario } from './usuarios';
 
 /** Entrar (7.1). Sem cadastro público: as contas são criadas pelo suporte. */
 export function Entrar() {
@@ -19,17 +20,20 @@ export function Entrar() {
 
   async function enviar(e: SyntheticEvent) {
     e.preventDefault();
-    const emailLimpo = email.trim();
+    const usuarioLimpo = email.trim();
     const novos: typeof erros = {};
-    if (!emailLimpo) novos.email = mensagemDeErro('EMAIL_VAZIO');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) novos.email = mensagemDeErro('EMAIL_INVALIDO');
+    if (!usuarioLimpo) novos.email = mensagemDeErro('USUARIO_VAZIO');
+    else if (usuarioLimpo.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(usuarioLimpo)) novos.email = mensagemDeErro('EMAIL_INVALIDO');
     if (!senha) novos.senha = mensagemDeErro('SENHA_VAZIA');
     setErros(novos);
     if (Object.keys(novos).length) return;
+    // Usuário desconhecido recebe a mesma mensagem de senha errada (não revela quem existe).
+    const conta = emailDoUsuario(usuarioLimpo);
+    if (!conta) { setErros({ geral: mensagemDeErro('LOGIN_INVALIDO') }); return; }
     setOcupado(true);
     try {
-      await entrar(emailLimpo, senha);
-      emailLembrado.guardar(emailLimpo);
+      await entrar(conta, senha);
+      emailLembrado.guardar(usuarioLimpo);
     } catch (erro) {
       setErros({ geral: mensagemDeErro(codigoDoErro(erro)) });
       setOcupado(false);
@@ -46,14 +50,14 @@ export function Entrar() {
         <h1 className="m-0 text-[1.3333rem] font-[650] sm:text-titulo">Entrar</h1>
         <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { void enviar(e); }}>
           {erros.geral && <EstadoErro mensagem={erros.geral} />}
-          <CampoTexto rotulo="E-mail" type="email" inputMode="email" autoComplete="username" value={email} erro={erros.email}
+          <CampoTexto rotulo="Usuário" tour="entrar-usuario" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email} erro={erros.email}
             onChange={(e) => { setEmail(e.target.value); }} />
-          <CampoTexto rotulo="Senha" type={mostrar ? 'text' : 'password'} autoComplete="current-password" value={senha} erro={erros.senha}
+          <CampoTexto rotulo="Senha" tour="entrar-senha" type={mostrar ? 'text' : 'password'} autoComplete="current-password" value={senha} erro={erros.senha}
             onChange={(e) => { setSenha(e.target.value); }} />
-          <Botao variante="discreto" className="self-start" aria-pressed={mostrar} onClick={() => { setMostrar((m) => !m); }}>
+          <Botao variante="discreto" tour="mostrar-senha" className="self-start" aria-pressed={mostrar} onClick={() => { setMostrar((m) => !m); }}>
             {mostrar ? 'Esconder senha' : 'Mostrar senha'}
           </Botao>
-          <Botao type="submit" variante="principal" larguraTotal ocupado={ocupado} textoOcupado="Entrando…">Entrar no sistema</Botao>
+          <Botao type="submit" tour="entrar" variante="principal" larguraTotal ocupado={ocupado} textoOcupado="Entrando…">Entrar no sistema</Botao>
         </form>
         <Link to="/esqueci-a-senha" className="min-h-12 self-start py-2 font-semibold text-marca underline underline-offset-4">Esqueci a senha</Link>
       </div>
