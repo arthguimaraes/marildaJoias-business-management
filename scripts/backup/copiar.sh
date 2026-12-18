@@ -53,9 +53,11 @@ pg_dump -Fc --no-owner -n public -n privado -f "$DUMP" "$BANCO_URL"
 ETAPA="4 fotos"
 IMAGENS=0
 if [[ -n "${FOTOS_BUCKET:-}" ]]; then
+  echo "Lendo fotos do Supabase (bucket $FOTOS_BUCKET)"
   AWS_ACCESS_KEY_ID="$FOTOS_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$FOTOS_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto \
     aws s3 sync "s3://$FOTOS_BUCKET" "$TMP/imagens" --endpoint-url "$FOTOS_S3_ENDPOINT" --only-show-errors
   # Só acrescenta: sem --delete, foto apagada no sistema continua na cópia.
+  echo "Gravando fotos no R2"
   aws s3 sync "$TMP/imagens" "s3://$R2_BUCKET/imagens" --endpoint-url "$R2_ENDPOINT" --only-show-errors
   IMAGENS="$(find "$TMP/imagens" -type f | wc -l)"
 fi

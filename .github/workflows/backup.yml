@@ -51,7 +51,11 @@ jobs:
           sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 age
+          sudo apt-get install -y -qq postgresql-client-17
+          # A chave pública é pós-quântica (age1pq...): exige age 1.3+; o do apt é antigo.
+          curl -fsSL -o /tmp/age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz
+          sudo tar xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+          age --version
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: Fazer, conferir e guardar a cópia
         env:
@@ -65,7 +69,7 @@ jobs:
           FOTOS_S3_ENDPOINT: ${{ secrets.FOTOS_S3_ENDPOINT }}
           FOTOS_ACCESS_KEY_ID: ${{ secrets.FOTOS_ACCESS_KEY_ID }}
           FOTOS_SECRET_ACCESS_KEY: ${{ secrets.FOTOS_SECRET_ACCESS_KEY }}
-          FOTOS_BUCKET: fotos
+          FOTOS_BUCKET: produtos
           MONITOR_URL: ${{ secrets.HEALTHCHECKS_URL }}
           MOTIVO: ${{ inputs.motivo || 'automatico' }}
           INTERVALO_BACKUP_DIAS: ${{ vars.INTERVALO_BACKUP_DIAS || '3' }}
