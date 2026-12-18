@@ -229,6 +229,8 @@ Direção: a tela é a vitrine, não a joia. Fundo claro e neutro, muito respiro
 
 **Tipografia.** Atkinson Hyperlegible Next, criada para baixa visão, com licença aberta OFL. Diferencia bem `1`, `l`, `I`, `0` e `O`, o que importa em preços e códigos. Um único arquivo variável latino, hospedado junto da aplicação (cerca de 34 KB), com `font-display: swap`. Valores em dinheiro usam `font-variant-numeric: tabular-nums`.
 
+**Marca.** Logotipo (o mesmo desenho do ícone) e nome da loja em caixa alta, com espaçamento largo, em serifa do próprio sistema (Iowan Old Style, Palatino, Book Antiqua, Georgia), sem baixar fonte. Aparece centralizado no topo de Entrar e Esqueci a senha e no alto da barra lateral, com o fio dourado embaixo. Decisão da responsável.
+
 | Papel | Tamanho | Peso |
 |---|---|---|
 | Título da tela | 28 px (24 no celular) | 650 |

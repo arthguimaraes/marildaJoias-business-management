@@ -1,0 +1,6 @@
+
+/* Nome da loja (5.3): serifa do próprio sistema, sem baixar fonte nova (regra de peso 20). */
+.fonte-marca {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-weight: 600;
+}
