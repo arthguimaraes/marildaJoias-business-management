@@ -14,7 +14,7 @@ export function Esqueleto({ linhas = 3, altura = 'h-14' }: { linhas?: number; al
   if (fase === 'nada') return <div aria-busy="true" />;
   return (
     <div aria-busy="true" aria-label="Carregando" className="flex flex-col gap-2">
-      {Array.from({ length: linhas }, (_, i) => <div key={i} className={`${altura} rounded-canto bg-marca-suave`} />)}
+      {Array.from({ length: linhas }, (_, i) => <div key={i} className={`${altura} rounded-canto bg-marca-suave pulso`} />)}
       {fase === 'demorando' && <p role="status" className="text-texto-2">Está demorando mais que o normal.</p>}
     </div>
   );
