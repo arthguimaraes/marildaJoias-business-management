@@ -1,0 +1,120 @@
+name: Aplicativo Windows
+
+# 17.4: gera os instaladores "Loja (teste)" e "Loja", instala, abre, confere a janela e os processos,
+# fecha, confere que nada ficou rodando, desinstala e publica com SHA-256.
+# Roda ao criar uma etiqueta desktop-vX.Y.Z, ou manualmente.
+on:
+  push:
+    tags: ['desktop-v*']
+    branches: ['claude/**']
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    name: Instalador ${{ matrix.variante }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variante: teste
+            endereco: https://loja-teste.aguimaraessm.workers.dev
+            config: --config src-tauri/tauri.teste.conf.json
+            nome: Loja (teste)
+          - variante: producao
+            endereco: https://loja.aguimaraessm.workers.dev
+            config: ''
+            nome: Loja
+    env:
+      LOJA_ENDERECO: ${{ matrix.endereco }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: npm ci
+      - name: Testes da casca (navegação permitida e links externos)
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+      - name: Gerar instalador
+        working-directory: desktop
+        run: npx tauri build ${{ matrix.config }}
+      - name: Instalar, abrir, conferir, fechar e desinstalar (CA-41, 17.4)
+        shell: pwsh
+        env:
+          NOME: ${{ matrix.nome }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $instalador = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Write-Host "Instalador: $($instalador.Name) ($([math]::Round($instalador.Length/1MB,1)) MB)"
+
+          # Instala como usuário comum, sem pedir administrador (installMode currentUser).
+          Start-Process $instalador.FullName -ArgumentList '/S' -Wait
+          $pasta = Join-Path $env:LOCALAPPDATA $env:NOME
+          if (-not (Test-Path $pasta)) { throw "Pasta de instalação não encontrada: $pasta" }
+          $exe = Get-ChildItem $pasta -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$($env:NOME).lnk"
+          $area = Join-Path ([Environment]::GetFolderPath('Desktop')) "$($env:NOME).lnk"
+          if (-not (Test-Path $menu)) { throw "Atalho do menu Iniciar não criado" }
+          if (-not (Test-Path $area)) { throw "Atalho da área de trabalho não criado" }
+
+          # Abre e confere a janela.
+          $proc = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 20
+          $proc.Refresh()
+          if ($proc.HasExited) { throw "O aplicativo fechou sozinho" }
+          if (-not $proc.MainWindowTitle) { throw "Sem janela principal" }
+          Write-Host "Janela: $($proc.MainWindowTitle)"
+          $filhos = Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $proc.Id }
+          Write-Host "Processos do WebView2: $($filhos.Count)"
+
+          # Abrir de novo não cria uma segunda janela (17.4, item 2).
+          Start-Process $exe.FullName
+          Start-Sleep -Seconds 5
+          $instancias = Get-Process -Name $exe.BaseName -ErrorAction SilentlyContinue
+          if ($instancias.Count -ne 1) { throw "Esperava 1 instância, há $($instancias.Count)" }
+
+          # Fecha pela janela e confere que nenhum processo ficou (18.2).
+          [void]$proc.CloseMainWindow()
+          Start-Sleep -Seconds 10
+          $restantes = @(Get-Process -Name $exe.BaseName -ErrorAction SilentlyContinue)
+          $restantes += @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$($exe.BaseName)*" -or $_.CommandLine -like '*br.loja*' })
+          if ($restantes.Count -gt 0) { $restantes | Format-Table | Out-String | Write-Host; throw "Ficaram $($restantes.Count) processos depois de fechar" }
+          Write-Host "Nenhum processo depois de fechar"
+
+          # Desinstala.
+          Start-Process (Join-Path $pasta 'uninstall.exe') -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+          if (Test-Path $exe.FullName) { throw "A desinstalação não removeu o programa" }
+      - name: SHA-256
+        shell: pwsh
+        run: |
+          $instalador = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $destino = "instalador-${{ matrix.variante }}"
+          New-Item -ItemType Directory $destino | Out-Null
+          Copy-Item $instalador.FullName $destino
+          $hash = (Get-FileHash $instalador.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($instalador.Name)" | Out-File -Encoding ascii "$destino/$($instalador.Name).sha256"
+          Write-Host "SHA-256: $hash"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.variante }}
+          path: instalador-${{ matrix.variante }}/
+          retention-days: 30
+      - name: Publicar na versão do repositório
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Aplicativo Windows $GITHUB_REF_NAME" --notes "Instaladores do aplicativo. Confira o SHA-256 antes de instalar (17.4)." --prerelease
+          gh release upload "$GITHUB_REF_NAME" instalador-${{ matrix.variante }}/* --clobber

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "padrao",
+  "description": "Nenhuma permissão para o conteúdo, local ou remoto (17.4). Sem 'remote': a página da internet não chama função nativa.",
+  "windows": ["principal"],
+  "permissions": []
+}

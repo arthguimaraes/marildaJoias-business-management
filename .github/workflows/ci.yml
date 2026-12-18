@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Domínio (cobertura mínima de 95%)
+        run: npm run cobertura
+      - name: Banco, rápido (PGlite)
+        run: npm run test:banco
+      - name: Interface (componentes, axe, teclado)
+        run: npm run test:interface
+      - name: Construir (modo e2e, sem dados reais)
+        run: npm run build -- --mode e2e
+      - name: Orçamento de arquivos (18.3)
+        run: npm run size
+
+  lighthouse:
+    name: Abertura com CPU 4× (Lighthouse)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -- --mode e2e
+      - name: LCP ≤ 3 s (limite de 18.2) e acessibilidade 100
+        run: npx --yes @lhci/cli@0.17.0 autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: test-results/lighthouse/
+          retention-days: 14
+
+  telas:
+    name: Telas (${{ matrix.motor }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        motor: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.motor }}
+      - name: Fluxos em 1366 × 768 e 390 × 844 (22.1)
+        run: npx playwright test --project="${{ matrix.motor }}-*" --trace off
+
+  banco-fiel:
+    name: Banco, fiel (PostgreSQL ${{ matrix.versao }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Mesma versão principal do Supabase de produção (confirmada pela consulta de versão do projeto).
+        versao: ['17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.versao }}
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:banco
+        env:
+          TESTE_PG_URL: postgresql://postgres:teste@localhost:5432/postgres
+
+  segredos:
+    name: Varredura de segredos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencias:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm audit --audit-level=high

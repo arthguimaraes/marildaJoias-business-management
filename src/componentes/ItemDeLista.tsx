@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+
+export interface ItemDeListaProps {
+  titulo: ReactNode;
+  detalhe?: ReactNode;
+  lateral?: ReactNode;
+  imagem?: ReactNode;
+  /** Endereço do detalhe. Sem ele, a linha não é clicável. */
+  para?: string;
+  tour?: string;
+}
+
+/** Linha de lista: cartão no celular, linha no computador (17.1). */
+export function ItemDeLista({ titulo, detalhe, lateral, imagem, para, tour }: ItemDeListaProps) {
+  const conteudo = (
+    <>
+      {imagem && <span className="shrink-0">{imagem}</span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold">{titulo}</span>
+        {detalhe && <span className="text-apoio text-texto-2">{detalhe}</span>}
+      </span>
+      {lateral && <span className="shrink-0 text-right numeros">{lateral}</span>}
+    </>
+  );
+  const classe = 'flex min-h-14 items-center gap-4 rounded-canto border border-linha bg-superficie px-4 py-3 [content-visibility:auto]';
+  return (
+    <li className="list-none" data-tour={tour}>
+      {para ? <Link to={para} className={`${classe} text-texto no-underline hover:border-marca`}>{conteudo}</Link> : <div className={classe}>{conteudo}</div>}
+    </li>
+  );
+}
