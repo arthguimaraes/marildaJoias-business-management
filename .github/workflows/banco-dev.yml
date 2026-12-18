@@ -41,18 +41,8 @@ jobs:
           for f in supabase/dados-dev/*.sql; do supabase db query --remote --yes -f "$f" -o csv; done
       - name: Conferir estrutura (RLS, anon, integridade)
         run: |
-          cat > /tmp/conferir.sql <<'SQL'
-          select 'versao' as item, current_setting('server_version') as valor
-          union all select 'tabela_sem_rls', relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity
-          union all select 'funcao_executavel_por_anon', n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')
-          union all select 'escrita_do_navegador', table_name || ':' || privilege_type from information_schema.role_table_grants
-            where table_schema = 'public' and grantee in ('authenticated', 'anon') and privilege_type <> 'SELECT'
-          union all select 'integridade', regra from public.verificar_integridade();
-          SQL
           set -o pipefail
-          supabase db query --remote --yes -f /tmp/conferir.sql -o csv | tee /tmp/resultado.csv
+          supabase db query --remote --yes -f scripts/banco/conferir-estrutura.sql -o csv | tee /tmp/resultado.csv
           # Só consultas (select). --yes porque verificar_integridade() é fechada ao papel somente leitura.
           # A consulta precisa ter rodado de verdade: sem a linha da versão, falha.
           grep -q '^versao,' /tmp/resultado.csv || { echo "::error::A conferência não executou"; exit 1; }

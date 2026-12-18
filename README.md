@@ -139,7 +139,7 @@ TESTE_PG_URL=postgresql://postgres:senha@localhost:5432/postgres npm run test:ba
 |---|---|---|
 | Desenvolvimento | Projeto Supabase `loja-dev` | Automático, pelo fluxo *Banco de desenvolvimento* |
 | CI | PostgreSQL 17 em container | Criado e descartado a cada execução |
-| Produção | Projeto Supabase `loja-prod` | Só pelo fluxo de publicação, com backup verificado antes |
+| Produção | Projeto Supabase `loja-prod` | Só pelo fluxo "Migrar produção" (Actions), que faz backup verificado antes |
 
 ## Regras para contribuir
 
