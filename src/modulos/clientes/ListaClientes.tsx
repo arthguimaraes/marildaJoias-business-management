@@ -68,10 +68,10 @@ export function ListaClientes() {
       ) : (
         <>
           <ul className="m-0 flex flex-col gap-2 p-0" data-tour="clientes-lista">
-            {clientes.map((c) => {
+            {clientes.map((c, i) => {
               const tel = c.telefone ?? c.whatsapp;
               return (
-                <ItemDeLista key={c.id} para={`/clientes/${c.id}`} titulo={c.nome}
+                <ItemDeLista key={c.id} para={`/clientes/${c.id}`} titulo={c.nome} alternado={i % 2 === 1}
                   detalhe={tel ? formatarTelefone(tel) : undefined}
                   lateral={c.saldo > 0 ? <span>Deve <span className="font-semibold">{formatarDinheiro(c.saldo)}</span></span> : undefined} />
               );
