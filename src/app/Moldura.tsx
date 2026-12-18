@@ -120,7 +120,9 @@ export function Moldura() {
         )}
 
         <main id="conteudo" className="flex-1" tabIndex={-1}>
-          <Outlet />
+          <div key={local.pathname} className="tela-entrando">
+            <Outlet />
+          </div>
         </main>
       </div>
 

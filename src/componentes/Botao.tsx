@@ -30,7 +30,7 @@ export function Botao({ children, variante = 'secundario', ocupado = false, text
       aria-disabled={ocupado || disabled || undefined}
       disabled={disabled}
       onClickCapture={(e) => { if (ocupado) { e.preventDefault(); e.stopPropagation(); } }}
-      className={`inline-flex min-w-12 items-center justify-center gap-2 rounded-canto px-5 text-corpo transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-60 ${estilos[variante]} ${larguraTotal ? 'w-full' : ''} ${className}`}
+      className={`inline-flex min-w-12 items-center justify-center gap-2 rounded-canto px-5 text-corpo transition-[color,background-color,transform] duration-100 disabled:cursor-not-allowed disabled:opacity-60 ${estilos[variante]} ${larguraTotal ? 'w-full' : ''} ${className}`}
       {...resto}
     >
       {icone && <span aria-hidden="true" className="inline-flex shrink-0">{icone}</span>}

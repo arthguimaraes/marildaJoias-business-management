@@ -224,7 +224,7 @@ Direção: a tela é a vitrine, não a joia. Fundo claro e neutro, muito respiro
 | `--perigo` / fundo | `#A3262A` / `#FDECEC` | Vencido, cancelar | 6,4 |
 | `--info` / fundo | `#1B4F91` / `#E8F0FA` | Dicas | 7,1 |
 | `--borda-campo` | `#85798F` | Contorno de campos | 4,1 |
-| `--foco` | `#1F5FBF` | Contorno de foco de 3 px | 6,1 |
+| `--foco` | `#7B3FA0` | Contorno de foco de 3 px; nos campos, borda roxa com anel suave | 6,9 |
 | `--ouro` | `#A9843A` | **Só enfeite**: fio de 2 px sob o nome da loja. Nunca em texto | 3,5 |
 
 **Tipografia.** Atkinson Hyperlegible Next, criada para baixa visão, com licença aberta OFL. Diferencia bem `1`, `l`, `I`, `0` e `O`, o que importa em preços e códigos. Um único arquivo variável latino, hospedado junto da aplicação (cerca de 34 KB), com `font-display: swap`. Valores em dinheiro usam `font-variant-numeric: tabular-nums`.
@@ -239,7 +239,7 @@ Direção: a tela é a vitrine, não a joia. Fundo claro e neutro, muito respiro
 
 **Forma.** Espaçamento em múltiplos de 8 px. Cantos de 10 px. Separação por espaço e linha de 1 px; sombra só em diálogos. Sem gradiente, desfoque de fundo, vídeo ou ilustração animada.
 
-**Movimento.** Só `opacity` e `transform`, no máximo 150 ms, em diálogos e avisos. Desligado com `prefers-reduced-motion`.
+**Movimento.** No máximo 150 ms, desligado com `prefers-reduced-motion`. Troca de aba: conteúdo entra com `opacity` e `transform`. Botões afundam ao serem pressionados (`transform`). Campos: borda e anel de foco roxos entram e saem com transição de cor e `box-shadow`. Diálogos e avisos: só `opacity` e `transform`. Decisão da responsável.
 
 **Tamanho do texto.** Em Ajustes: Normal (18 px), Grande (20 px) e Muito grande (23 px), alterando a raiz `rem`. Nenhuma tela pode quebrar no maior tamanho.
 
@@ -329,7 +329,7 @@ Os requisitos numerados estão na seção 8. Aqui está o comportamento das tela
 
 ### 7.1 Entrar
 
-Campos: e-mail (lembrado no aparelho) e senha, com botão "Mostrar senha". A sessão fica ativa no aparelho, sem pedir senha todo dia. Não existe cadastro público: as duas contas são criadas pelo suporte. "Esqueci a senha" envia um código por e-mail (D-06) e mostra o telefone do suporte como alternativa.
+Campos: usuário (lembrado no aparelho) e senha. O usuário é um nome curto ligado ao e-mail da conta (`marildajoias` para a dona, `admin` para o suporte); um e-mail completo também é aceito. Usuário desconhecido recebe a mesma mensagem de senha errada. Senha com botão "Mostrar senha". A sessão fica ativa no aparelho, sem pedir senha todo dia. Não existe cadastro público: as duas contas são criadas pelo suporte. "Esqueci a senha" envia um código por e-mail (D-06) e mostra o telefone do suporte como alternativa.
 
 ### 7.2 Início
 
@@ -516,7 +516,7 @@ Prioridade: **E** essencial para começar a usar, **I** importante, **R** refina
 
 | ID | Requisito | Pri. | Fase |
 |---|---|---|---|
-| RF-01 | Entrar com e-mail e senha; sessão persistente; sair | E | 0 |
+| RF-01 | Entrar com usuário (ou e-mail) e senha; sessão persistente; sair | E | 0 |
 | RF-02 | Recuperar senha por código enviado ao e-mail | I | 0 |
 | RF-03 | Dois papéis, `dona` e `suporte`; sem cadastro público; conta desativável | E | 0 |
 | RF-04 | Início com os blocos de 7.2 a partir de uma única chamada | E | 2 |
@@ -1463,7 +1463,7 @@ Nada é enviado sozinho sem a dona ver o resultado.
 
 ### 13.1 Autenticação e sessão
 
-- Supabase Auth com e-mail e senha de no mínimo 10 caracteres. Sugerir três palavras fáceis. Não exigir símbolos nem troca periódica.
+- Supabase Auth com e-mail e senha. O login usa um nome de usuário ligado ao e-mail. Por decisão da responsável (uso interno), a senha pode ser curta; o mínimo é configurado no painel do Supabase. Não exigir símbolos nem troca periódica.
 - Cadastro público **desligado** no painel. Contas criadas pelo suporte.
 - Conta do suporte com verificação em duas etapas por aplicativo autenticador. Para a dona, opcional, para não criar barreira diária.
 - Sessão persistente com renovação rotativa. "Sair de todos os aparelhos" em Ajustes. Desativar o perfil corta o acesso na consulta seguinte, porque toda política consulta `perfil_atual()`.
