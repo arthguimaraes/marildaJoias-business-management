@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { aplicarTamanhoTexto } from './servicos/preferencias';
 import { recarregarSeVersaoSumiu, registrarServiceWorker } from './servicos/aplicativo';
 import './app/estilos.css';
+import './estilos.css';
 
 aplicarTamanhoTexto();
 recarregarSeVersaoSumiu();

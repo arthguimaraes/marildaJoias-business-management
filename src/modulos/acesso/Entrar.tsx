@@ -41,7 +41,7 @@ export function Entrar() {
   }
 
   return (
-    <main className="flex min-h-dvh items-start justify-center px-4 py-10 sm:items-center">
+    <main className="bg-login flex min-h-dvh items-start justify-center px-4 py-10 sm:items-center">
       <div className="flex w-full max-w-md flex-col gap-6 rounded-canto border border-linha bg-superficie p-6 sm:p-8">
         <Marca tamanho="grande" centralizada />
         <h1 className="m-0 text-[1.3333rem] font-[650] sm:text-titulo">Entrar</h1>
