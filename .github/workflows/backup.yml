@@ -65,7 +65,7 @@ jobs:
           FOTOS_S3_ENDPOINT: ${{ secrets.FOTOS_S3_ENDPOINT }}
           FOTOS_ACCESS_KEY_ID: ${{ secrets.FOTOS_ACCESS_KEY_ID }}
           FOTOS_SECRET_ACCESS_KEY: ${{ secrets.FOTOS_SECRET_ACCESS_KEY }}
-          FOTOS_BUCKET: fotos
+          FOTOS_BUCKET: produtos
           MONITOR_URL: ${{ secrets.HEALTHCHECKS_URL }}
           MOTIVO: ${{ inputs.motivo || 'automatico' }}
           INTERVALO_BACKUP_DIAS: ${{ vars.INTERVALO_BACKUP_DIAS || '3' }}
