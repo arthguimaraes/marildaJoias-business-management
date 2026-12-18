@@ -105,7 +105,7 @@ jobs:
           $hash = (Get-FileHash $instalador.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash  $($instalador.Name)" | Out-File -Encoding ascii "$destino/$($instalador.Name).sha256"
           Write-Host "SHA-256: $hash"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instalador-${{ matrix.variante }}
           path: instalador-${{ matrix.variante }}/
