@@ -13,6 +13,7 @@ import { formatarTelefone } from '../../dominio/telefone';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { useChaveOperacao } from '../../servicos/operacao';
 import { linkWhatsApp } from '../vendas/api';
+import { AnonimizarCadastro, JuntarCadastros } from './CuidadosCadastro';
 import { aniversarioPorExtenso, arquivarCliente, useCliente, type Cliente } from './api';
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: string | null }) {
@@ -145,6 +146,9 @@ function Ficha({ c }: { c: Cliente }) {
           <Botao variante="secundario" className="self-start" ocupado={ocupado} onClick={() => { void arquivar(false); }}>Trazer de volta para a lista</Botao>
         )}
       </section>
+
+      {c.ativo && <JuntarCadastros c={c} aoConcluir={setAviso} />}
+      <AnonimizarCadastro c={c} />
     </Pagina>
   );
 }

@@ -49,6 +49,7 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 export function Diagnostico() {
   const servidor = useQuery({ queryKey: ['diagnostico'], queryFn: () => rpc<DadosServidor>('diagnostico_basico'), staleTime: 0 });
+  const fotos = useQuery({ queryKey: ['diagnostico-fotos'], queryFn: () => rpc<{ arquivos: number; bytes: number }>('diagnostico_fotos'), staleTime: 0 });
   const [latencia, setLatencia] = useState<Latencia | null>(null);
   const [medindo, setMedindo] = useState(false);
   const [erroMedicao, setErroMedicao] = useState<string | null>(null);
@@ -77,6 +78,7 @@ export function Diagnostico() {
       latencia,
       navegacoes,
       servidor: dados ?? null,
+      fotos: fotos.data ?? null,
     }, null, 2);
   }
 
@@ -129,6 +131,7 @@ export function Diagnostico() {
               <Linha rotulo="Hoje no servidor" valor={dados.hoje.split('-').reverse().join('/')} />
               <Linha rotulo="Tamanho da base" valor={mb(dados.tamanho_banco_bytes)} />
               {Object.entries(dados.contagens).map(([k, v]) => <Linha key={k} rotulo={NOMES[k] ?? k} valor={String(v)} />)}
+              <Linha rotulo="Espaço de fotos" valor={fotos.data ? `${String(fotos.data.arquivos)} foto(s), ${mb(fotos.data.bytes)}` : fotos.isError ? 'Não foi possível ler' : 'Lendo…'} />
               <Linha rotulo="Última cópia de segurança conferida" valor={dados.ultimo_backup ? new Date(dados.ultimo_backup.concluido_em).toLocaleString('pt-BR') : 'Nenhuma ainda'} />
             </dl>
             {dados.integridade_problemas.length > 0 && (

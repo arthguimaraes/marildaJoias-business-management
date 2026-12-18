@@ -66,6 +66,14 @@ export function arquivarCliente(chave: string, id: string, arquivar: boolean) {
   return rpc('arquivar_cliente', { p_chave: chave, p_id: id, p_arquivar: arquivar });
 }
 
+export function juntarClientes(chave: string, manter: string, remover: string) {
+  return rpc<{ id: string; vendas_movidas: number; creditos_movidos: number }>('juntar_clientes', { p_chave: chave, p_manter: manter, p_remover: remover });
+}
+
+export function anonimizarCliente(chave: string, id: string) {
+  return rpc<{ id: string; numero: number }>('anonimizar_cliente', { p_chave: chave, p_cliente: id });
+}
+
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 /** "15 de março" ou "15 de março de 1970". */

@@ -346,6 +346,25 @@ export class CatalogoSimulado {
         c.ativo = !(a.p_arquivar ?? true);
         return ok({ id: c.id, ativo: c.ativo });
       });
+      case 'juntar_clientes': return this.idem(chave, () => {
+        const m = this.clientes.find((x) => x.id === s('p_manter'));
+        const r = this.clientes.find((x) => x.id === s('p_remover'));
+        if (!m || !r) return erro('CLIENTE_NAO_ENCONTRADO');
+        if (m === r) return erro('CLIENTES_IGUAIS');
+        let movidas = 0;
+        for (const v of this.vendas) if (v.cliente_id === r.id) { v.cliente_id = m.id; movidas++; }
+        r.ativo = false;
+        return ok({ id: m.id, arquivado: r.id, vendas_movidas: movidas, creditos_movidos: 0 });
+      });
+      case 'anonimizar_cliente': return this.idem(chave, () => {
+        const c = this.clientes.find((x) => x.id === s('p_cliente'));
+        if (!c) return erro('CLIENTE_NAO_ENCONTRADO');
+        if (this.parcelasDe(c.id).some((p) => p.pendente > 0)) return erro('SALDO_EM_ABERTO');
+        const numero = this.clientes.indexOf(c) + 1;
+        Object.assign(c, { nome: `Cliente removida nº ${String(numero)}`, telefone: null, whatsapp: null, email: null, ativo: false });
+        return ok({ id: c.id, numero });
+      });
+      case 'diagnostico_fotos': return ok({ arquivos: 3, bytes: 2_500_000 });
       case 'registrar_venda': return this.idem(chave, () => this.registrarVenda(a.p_venda as VendaPedido));
       case 'detalhe_venda': {
         const v = this.vendas.find((x) => x.id === s('p_id'));

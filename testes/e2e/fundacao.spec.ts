@@ -98,6 +98,7 @@ test('suporte abre o Diagnóstico e mede o tempo até o banco', async ({ page })
   await expect(page.getByText('Conferência geral: tudo certo')).toBeVisible();
   await page.getByRole('button', { name: 'Medir tempo até o banco' }).click();
   await expect(page.getByText('Mediana (10 chamadas)')).toBeVisible();
+  await expect(page.getByText('3 foto(s)', { exact: false })).toBeVisible();
   expect(await semRolagemHorizontal(page)).toBe(true);
   await semFalhasAxe(page);
 });

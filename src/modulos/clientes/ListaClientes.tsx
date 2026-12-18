@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import { Aviso } from '../../componentes/Aviso';
 import { Botao } from '../../componentes/Botao';
 import { classeEntrada } from '../../componentes/Campo';
 import { Escolha } from '../../componentes/Escolha';
@@ -28,6 +29,8 @@ export function ListaClientes() {
   const bruto = params.get('filtro');
   const filtro: Filtro = ehFiltro(bruto) ? bruto : 'todos';
   const [texto, setTexto] = useState(q);
+  const local = useLocation();
+  const [aviso, setAviso] = useState<string | null>((local.state as { aviso?: string } | null)?.aviso ?? null);
   const lista = useClientes(q.trim().length >= 2 ? q.trim() : '', filtro === 'com-saldo', filtro === 'arquivados');
 
   function trocar(chave: string, valor: string | null) {
@@ -45,6 +48,7 @@ export function ListaClientes() {
     <Pagina titulo="Clientes"
       acoes={<Link to="/importar/clientes" className="botao-link" data-tour="clientes-importar">Trazer de uma planilha</Link>}
       rodape={<Link to="/clientes/novo" className="botao-link principal" data-tour="clientes-novo">Cadastrar cliente</Link>}>
+      {aviso && <Aviso tom="sucesso" aoFechar={() => { setAviso(null); }}>{aviso}</Aviso>}
       <div className="flex flex-col gap-2">
         <label htmlFor="busca-clientes" className="font-semibold">Buscar cliente</label>
         <input id="busca-clientes" type="search" className={classeEntrada} data-tour="clientes-busca" autoComplete="off"
