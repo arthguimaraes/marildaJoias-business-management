@@ -1,7 +1,7 @@
 name: Publicar
 
-# 12.6. "Loja (teste)" (Supabase de desenvolvimento) publica sozinho a cada integração.
-# "Loja" (produção) só por acionamento manual. A partir da Fase 3, a publicação de produção exige
+# 12.6. "Marilda Jóias (teste)" (Supabase de desenvolvimento) publica sozinho a cada integração.
+# "Marilda Jóias" (produção) só por acionamento manual. A partir da Fase 3, a publicação de produção exige
 # backup verificado antes de qualquer migração (24.2, item 20).
 on:
   push:

@@ -1887,7 +1887,7 @@ No notebook, a dona usa um programa instalado, sem abrir navegador. É uma **cas
 
 **Geração e entrega**
 
-`desktop.yml` roda ao criar uma etiqueta `desktop-vX.Y.Z`: compila, instala, abre, confere e publica o instalador com SHA-256 em uma versão do repositório privado. Na Fase 0 são gerados dois, "Loja (teste)" e "Loja", com identificadores e endereços diferentes, para não misturar dados.
+`desktop.yml` roda ao criar uma etiqueta `desktop-vX.Y.Z`: compila, instala, abre, confere e publica o instalador com SHA-256 em uma versão do repositório privado. Na Fase 0 são gerados dois, "Marilda Jóias (teste)" e "Marilda Jóias", com identificadores e endereços diferentes, para não misturar dados.
 
 Sem certificado de assinatura pago, o Windows pode mostrar um aviso do SmartScreen. O suporte instala, conferindo antes o SHA-256. **Não orientar a dona a ignorar avisos de segurança** e não desligar o SmartScreen. Comprar certificado só faria sentido se o programa fosse distribuído a mais pessoas.
 

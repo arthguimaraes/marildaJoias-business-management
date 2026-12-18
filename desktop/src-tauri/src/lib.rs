@@ -4,12 +4,12 @@
 //! própria (24.2, item 17). O conteúdo remoto não recebe nenhuma permissão nativa: as poucas
 //! funções nativas ficam aqui, ligadas aos eventos de navegação e de janela.
 
-use tauri::webview::DownloadEvent;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-/// Endereço do sistema, definido na compilação de cada variante ("Loja (teste)" e "Loja").
+/// Endereço do sistema, definido na compilação de cada variante ("Marilda Jóias (teste)" e "Marilda Jóias").
 const ENDERECO_APP: &str = env!("LOJA_ENDERECO");
 const VERSAO: &str = env!("CARGO_PKG_VERSION");
 
@@ -55,6 +55,7 @@ pub fn run() {
                 if cfg!(debug_assertions) { "" } else { "document.addEventListener('contextmenu', function (e) { e.preventDefault(); });" }
             );
             let app_handle = app.handle().clone();
+            let app_handle_janela = app.handle().clone();
             let janela = WebviewWindowBuilder::new(app, "principal", WebviewUrl::App("index.html".into()))
                 .title(app.package_info().name.clone())
                 .min_inner_size(1024.0, 640.0)
@@ -70,6 +71,14 @@ pub fn run() {
                         let _ = app_handle.opener().open_url(destino.as_str(), None::<&str>);
                     }
                     false
+                })
+                // Links com target="_blank" (WhatsApp, telefone, e-mail) pedem janela nova em vez de
+                // navegar: nunca abre janela dentro do app; links aceitos vão para o programa padrão.
+                .on_new_window(move |destino, _recursos| {
+                    if abrir_fora(&destino) {
+                        let _ = app_handle_janela.opener().open_url(destino.as_str(), None::<&str>);
+                    }
+                    NewWindowResponse::Deny
                 })
                 .on_download(|_webview, evento| {
                     // Arquivos vão para Downloads, como no navegador (17.4, item 6).

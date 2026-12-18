@@ -1,6 +1,6 @@
 name: Aplicativo Windows
 
-# 17.4: gera os instaladores "Loja (teste)" e "Loja", instala, abre, confere a janela e os processos,
+# 17.4: gera os instaladores "Marilda Jóias (teste)" e "Marilda Jóias", instala, abre, confere a janela e os processos,
 # fecha, confere que nada ficou rodando, desinstala e publica com SHA-256.
 # Roda ao criar uma etiqueta desktop-vX.Y.Z, ou manualmente.
 on:
@@ -24,11 +24,11 @@ jobs:
           - variante: teste
             endereco: https://loja-teste.aguimaraessm.workers.dev
             config: --config src-tauri/tauri.teste.conf.json
-            nome: Loja (teste)
+            nome: Marilda Jóias (teste)
           - variante: producao
             endereco: https://loja.aguimaraessm.workers.dev
             config: ''
-            nome: Loja
+            nome: Marilda Jóias
     env:
       LOJA_ENDERECO: ${{ matrix.endereco }}
     steps:
