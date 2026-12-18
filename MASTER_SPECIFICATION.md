@@ -208,6 +208,20 @@ Os botões de confirmação repetem a ação: "Cancelar esta venda" e "Não, man
 
 Direção: a tela é a vitrine, não a joia. Fundo claro e neutro, muito respiro, uma única cor de marca (ametista) e um fio dourado usado com economia. A sofisticação vem do alinhamento, do espaço e da tipografia, que não custam processamento.
 
+Decisão da responsável — melhorias estéticas leves (fase 0):
+- Cartões, painéis e linhas de lista: sombra suave de marca (`0 1px 2px rgb(91 44 116 / .06), 0 4px 12px rgb(91 44 116 / .06)`) e raio 12px, centralizados nas classes `.sombra-card` e `rounded-card` (`src/app/estilos.css`).
+- Título da `Pagina`: serifa da marca (`.fonte-marca`) com filete dourado (`h-0.5 w-12 bg-ouro`) abaixo.
+- Listas: linhas alternadas em lilás muito claro (`bg-linha-alternada`) e destaque em `:hover`, mantendo contraste AA.
+- `EstadoVazio`: SVG inline da joia (mesmo desenho de `public/icones/icone.svg`) em tons claros.
+- `Esqueleto`: pulso suave de `opacity` enquanto carregam, no lugar de tela vazia/spinner.
+- Menu lateral: item ativo com barra roxa à esquerda, fundo lilás e ícone dourado; `aria-current="page"` mantido.
+- `Situacao`: pílulas arredondadas em tons suaves (verde/âmbar/vermelho), sempre com texto.
+- `Aviso`: entra deslizando do canto (translate + opacity, 200 ms) com ícone de check animado (stroke-dashoffset); `role="status"`/`aria-live` mantidos.
+- `CartaoValor`: valor em `.fonte-marca` grande; rótulo pequeno em caixa alta com tracking largo.
+- Login: fundo com gradiente roxo leve e brilho dourado discreto (`radial-gradient`, CSS puro), sem imagem.
+- Ícones: traço padronizado em 1.75 e tamanhos 16/20/24.
+- Foco visível: contorno roxo + halo (`outline` + `outline-offset`) em botões, links e campos; outline nunca removido sem substituto.
+
 **Cores (tema claro único).** Contrastes calculados pela fórmula da WCAG 2.
 
 | Token | Valor | Uso | Contraste |
