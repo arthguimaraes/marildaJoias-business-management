@@ -40,6 +40,9 @@
   --text-valor: 1.7778rem;   /* 32 px */
 
   --radius-canto: 10px;
+  --radius-card: 12px;
+  --sombra-card: 0 1px 2px rgb(91 44 116 / 0.06), 0 4px 12px rgb(91 44 116 / 0.06);
+  --color-linha-alternada: #f3eef7;
 }
 
 /* Base: 1rem = 18 px no tamanho Normal. A raiz muda com o ajuste do texto. */
@@ -66,6 +69,33 @@ body {
 }
 
 .numeros { font-variant-numeric: tabular-nums; }
+
+/* Sombra suave de marca e raio para painéis, cartões e linhas de lista. Centralizado aqui. */
+.sombra-card { box-shadow: var(--sombra-card); }
+
+/* Pulso suave do esqueleto (apenas opacity), desligado com prefers-reduced-motion. */
+@keyframes pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.pulso { animation: pulso 1500ms ease-in-out infinite; }
+
+/* Entrada do aviso: desliza do canto com translate + opacity, 200 ms. */
+@keyframes aviso-entrar {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.aviso-entrando { animation: aviso-entrar 200ms ease-out; }
+
+/* Fundo do login: gradiente roxo leve com brilho dourado discreto, CSS puro. */
+.bg-login {
+  background-image:
+    radial-gradient(circle at 30% 25%, rgb(91 44 116 / 0.08), transparent 50%),
+    radial-gradient(circle at 80% 10%, rgb(169 132 58 / 0.10), transparent 35%);
+}
+
+/* Ícone dourado no item ativo do menu lateral. O NavLink mantém aria-current="page". */
+aside[aria-label="Menu"] [aria-current="page"] > svg { color: var(--color-ouro); }
 
 /* Movimento: só opacity e transform, até 150 ms, desligado com prefers-reduced-motion. */
 @media (prefers-reduced-motion: reduce) {
