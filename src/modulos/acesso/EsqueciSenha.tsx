@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { formatarTelefone } from '../../dominio/telefone';
+import { Marca } from '../../componentes/Marca';
 import { ambiente } from '../../servicos/ambiente';
 
 /**
@@ -11,6 +12,7 @@ export function EsqueciSenha() {
   return (
     <main className="flex min-h-dvh items-start justify-center px-4 py-10 sm:items-center">
       <div className="flex w-full max-w-md flex-col gap-5 rounded-canto border border-linha bg-superficie p-6 sm:p-8">
+        <Marca tamanho="grande" centralizada />
         <h1 className="m-0 text-[1.3333rem] font-[650] sm:text-titulo">Esqueci a senha</h1>
         <p className="m-0">Não tem problema. Fale com o suporte, que ele cria uma senha nova para você.</p>
         {tel ? (

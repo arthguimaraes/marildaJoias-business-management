@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Botao } from '../../componentes/Botao';
 import { CampoTexto } from '../../componentes/CampoTexto';
 import { EstadoErro } from '../../componentes/EstadoErro';
-import { ambiente } from '../../servicos/ambiente';
+import { Marca } from '../../componentes/Marca';
 import { codigoDoErro, mensagemDeErro } from '../../servicos/mensagens-erro';
 import { emailLembrado } from '../../servicos/preferencias';
 import { useSessao } from '../../servicos/sessao';
@@ -43,10 +43,7 @@ export function Entrar() {
   return (
     <main className="flex min-h-dvh items-start justify-center px-4 py-10 sm:items-center">
       <div className="flex w-full max-w-md flex-col gap-6 rounded-canto border border-linha bg-superficie p-6 sm:p-8">
-        <div>
-          <p className="m-0 text-bloco font-semibold">{ambiente.nomeLoja}</p>
-          <div className="mt-2 h-0.5 w-16 bg-ouro" aria-hidden="true" />
-        </div>
+        <Marca tamanho="grande" centralizada />
         <h1 className="m-0 text-[1.3333rem] font-[650] sm:text-titulo">Entrar</h1>
         <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { void enviar(e); }}>
           {erros.geral && <EstadoErro mensagem={erros.geral} />}

@@ -5,6 +5,7 @@ import { useSemInternet } from '../servicos/conexao';
 import { ambiente } from '../servicos/ambiente';
 import { useEffect, useState } from 'react';
 import { Botao } from '../componentes/Botao';
+import { Marca } from '../componentes/Marca';
 import { aoHaverVersaoNova, atualizarAgora, versaoEsperando } from '../servicos/aplicativo';
 import { aoMudarFormulario, haFormularioAlterado } from '../servicos/formulario-alterado';
 import { TutorialProvider } from '../tutoriais/contexto';
@@ -79,10 +80,7 @@ export function Moldura() {
 
       {/* Computador e tablet deitado: barra lateral fixa (6.2). */}
       <aside className="sem-impressao sticky top-0 hidden h-dvh flex-col border-r border-linha bg-superficie p-4 lg:flex" aria-label="Menu">
-        <div className="mb-6 px-2">
-          <p className="m-0 text-bloco font-semibold">{ambiente.nomeLoja}</p>
-          <div className="mt-2 h-0.5 w-16 bg-ouro" aria-hidden="true" />
-        </div>
+        <div className="mb-6 px-2"><Marca /></div>
         <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
           {PRINCIPAIS.map((i) => (
             <NavLink key={i.para} to={i.para} end={i.fim ?? false} data-tour={i.tour} className={classeLateral}><Icone nome={i.icone} />{i.rotulo}</NavLink>
