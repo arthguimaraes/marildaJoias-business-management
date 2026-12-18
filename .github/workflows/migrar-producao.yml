@@ -2,6 +2,8 @@ name: Migrar produção
 
 # Aplica as migrações pendentes no Supabase de PRODUÇÃO (24.2, item 20).
 # Só por acionamento manual. Ordem: backup conferido -> aprovação no ambiente "producao" -> aplicar -> conferir.
+# Primeira instalação: se o banco de produção não tem nenhuma tabela em public, não há o que copiar;
+# o backup é pulado e isso fica registrado no resumo. Nos demais casos o backup é obrigatório.
 # Se o backup falhar, nada é aplicado. Migração não é desfeita: o caminho de volta é restaurar o backup.
 on:
   workflow_dispatch:
@@ -28,15 +30,52 @@ jobs:
         run: |
           [[ "$CONFIRMAR" == "MIGRAR" ]] || { echo "::error::Confirmação diferente de MIGRAR. Nada foi feito."; exit 1; }
 
-  backup:
+  verificar-banco:
     needs: conferir-pedido
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: producao
+    outputs:
+      vazio: ${{ steps.contar.outputs.vazio }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      SUPABASE_PROJETO_PROD: ${{ vars.SUPABASE_PROJETO_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Ligar ao projeto de produção
+        run: supabase link --project-ref "$SUPABASE_PROJETO_PROD" --password "$SUPABASE_DB_PASSWORD"
+      - name: Banco vazio?
+        id: contar
+        run: |
+          set -o pipefail
+          supabase db query --remote --read-only --output-format json \
+            "select count(*) as tabelas from pg_tables where schemaname = 'public'" | tee /tmp/contagem.json
+          n="$(grep -oE '"tabelas"[^0-9]*[0-9]+' /tmp/contagem.json | grep -oE '[0-9]+$' | head -1)"
+          [[ -n "$n" ]] || { echo "::error::Não consegui contar as tabelas de produção."; exit 1; }
+          if [[ "$n" == "0" ]]; then
+            echo "vazio=true" >> "$GITHUB_OUTPUT"
+            echo '### Primeira instalação: banco vazio, backup dispensado' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "vazio=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backup:
+    needs: verificar-banco
+    if: needs.verificar-banco.outputs.vazio == 'false'
     uses: ./.github/workflows/backup.yml
     with:
       motivo: antes_de_atualizacao
     secrets: inherit
 
   migrar:
-    needs: backup
+    needs: [verificar-banco, backup]
+    if: >-
+      always() && needs.verificar-banco.result == 'success' &&
+      (needs.backup.result == 'success' || (needs.verificar-banco.outputs.vazio == 'true' && needs.backup.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # O ambiente "producao" deve exigir aprovação (Settings -> Environments -> producao -> Required reviewers).
