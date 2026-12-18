@@ -14,6 +14,12 @@ on:
         default: automatico
         type: choice
         options: [automatico, manual, antes_de_atualizacao]
+  # Chamado pelo fluxo "Migrar produção" com motivo antes_de_atualizacao (24.2, item 20).
+  workflow_call:
+    inputs:
+      motivo:
+        required: true
+        type: string
 
 concurrency:
   group: backup

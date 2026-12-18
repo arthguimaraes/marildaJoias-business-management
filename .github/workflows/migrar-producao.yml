@@ -1,0 +1,77 @@
+name: Migrar produção
+
+# Aplica as migrações pendentes no Supabase de PRODUÇÃO (24.2, item 20).
+# Só por acionamento manual. Ordem: backup conferido -> aprovação no ambiente "producao" -> aplicar -> conferir.
+# Se o backup falhar, nada é aplicado. Migração não é desfeita: o caminho de volta é restaurar o backup.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Digite MIGRAR para confirmar'
+        required: true
+        type: string
+
+concurrency:
+  group: migrar-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  conferir-pedido:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Conferir confirmação
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          [[ "$CONFIRMAR" == "MIGRAR" ]] || { echo "::error::Confirmação diferente de MIGRAR. Nada foi feito."; exit 1; }
+
+  backup:
+    needs: conferir-pedido
+    uses: ./.github/workflows/backup.yml
+    with:
+      motivo: antes_de_atualizacao
+    secrets: inherit
+
+  migrar:
+    needs: backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # O ambiente "producao" deve exigir aprovação (Settings -> Environments -> producao -> Required reviewers).
+    environment: producao
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      SUPABASE_PROJETO_PROD: ${{ vars.SUPABASE_PROJETO_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Conferir configuração
+        run: |
+          faltando=""
+          [[ -n "$SUPABASE_ACCESS_TOKEN" ]] || faltando="$faltando SUPABASE_ACCESS_TOKEN"
+          [[ -n "$SUPABASE_DB_PASSWORD" ]] || faltando="$faltando SUPABASE_DB_PASSWORD_PROD"
+          [[ -n "$SUPABASE_PROJETO_PROD" ]] || faltando="$faltando SUPABASE_PROJETO_PROD(variável)"
+          [[ -z "$faltando" ]] || { echo "::error::Falta cadastrar no ambiente producao:$faltando"; exit 1; }
+      - name: Ligar ao projeto de produção
+        run: supabase link --project-ref "$SUPABASE_PROJETO_PROD" --password "$SUPABASE_DB_PASSWORD"
+      - name: Migrações pendentes
+        run: |
+          set -o pipefail
+          supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" | tee /tmp/lista.txt
+          { echo '### Migrações antes de aplicar'; echo '```'; cat /tmp/lista.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Aplicar migrações
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Conferir estrutura (RLS, anon, integridade)
+        run: |
+          set -o pipefail
+          supabase db query --remote --yes -f scripts/banco/conferir-estrutura.sql -o csv | tee /tmp/resultado.csv
+          grep -q '^versao,' /tmp/resultado.csv || { echo "::error::A conferência não executou"; exit 1; }
+          if grep -E '^(tabela_sem_rls|funcao_executavel_por_anon|escrita_do_navegador|integridade),' /tmp/resultado.csv; then
+            echo "::error::Estrutura do banco de produção fora do esperado. Avalie restaurar o backup feito nesta execução."; exit 1
+          fi
+          echo '### Produção migrada e conferida' >> "$GITHUB_STEP_SUMMARY"
