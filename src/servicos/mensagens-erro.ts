@@ -5,9 +5,11 @@
 const MENSAGENS: Record<string, string> = {
   SEM_CONEXAO: 'Sem internet agora. Seus dados continuam na tela. Quando a conexão voltar, toque em "Tentar de novo".',
   SEM_ACESSO: 'Por segurança, entre de novo.',
+  SEM_PERFIL: 'O seu perfil não foi encontrado no sistema. Procure o suporte para liberar o acesso.',
   SEM_PERMISSAO: 'Esta parte é só para o suporte.',
   SESSAO_EXPIRADA: 'Por segurança, entre de novo. O que você estava fazendo foi guardado.',
   LOGIN_INVALIDO: 'Usuário ou senha não conferem. Confira e tente de novo.',
+  EMAIL_NAO_CONFIRMADO: 'Confirme o seu e-mail antes de entrar. Verifique a sua caixa de entrada (incluindo spam).',
   MUITAS_TENTATIVAS: 'Foram muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
   EMAIL_INVALIDO: 'Escreva o e-mail completo. Exemplo: maria@gmail.com',
   SENHA_VAZIA: 'Falta a senha.',
