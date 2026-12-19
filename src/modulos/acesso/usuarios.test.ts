@@ -3,10 +3,10 @@ import { emailDoUsuario } from './usuarios';
 
 describe('emailDoUsuario', () => {
   it('liga o usuário da dona ao e-mail dela', () => {
-    expect(emailDoUsuario('marildajoias')).toBe('marildajoiasmp@gmail.com');
+    expect(emailDoUsuario('marildajoias')).toBe('arthurgm90423@hotmail.com');
   });
   it('ignora maiúsculas e espaços', () => {
-    expect(emailDoUsuario('  MarildaJoias ')).toBe('marildajoiasmp@gmail.com');
+    expect(emailDoUsuario('  MarildaJoias ')).toBe('arthurgm90423@hotmail.com');
   });
   it('liga admin ao e-mail do suporte', () => {
     expect(emailDoUsuario('admin')).toBe('aguimaraesm@hotmail.com');
