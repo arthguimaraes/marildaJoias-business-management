@@ -60,8 +60,7 @@ export function Pagina({ titulo, voltar, aoVoltar, acoes, rodape, alterado = fal
         </button>
       )}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="fonte-marca m-0 text-bloco font-semibold sm:text-titulo">{titulo}</h1>
-        <div className="h-0.5 w-12 bg-ouro" aria-hidden="true" />
+        <h1 className="fonte-marca m-0 text-[1.3333rem] font-[650] sm:text-titulo">{titulo}</h1>
         {acoes}
       </div>
       {children}
