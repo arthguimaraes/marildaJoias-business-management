@@ -85,8 +85,8 @@ export function ListaVendas() {
               <section key={g.dia} aria-label={dataPorExtenso(g.dia, hoje)}>
                 <h2 className="mb-2 text-base font-semibold">{dataPorExtenso(g.dia, hoje)}</h2>
                 <ul className="m-0 flex flex-col gap-2 p-0">
-                  {g.vendas.map((v) => (
-                    <ItemDeLista key={v.id} para={`/vendas/${v.id}`} tour="vendas-item"
+                  {g.vendas.map((v, i) => (
+                    <ItemDeLista key={v.id} para={`/vendas/${v.id}`} tour="vendas-item" alternado={i % 2 === 1}
                       titulo={`Nº ${String(v.numero)} · ${v.cliente ?? 'Sem cliente'}`}
                       detalhe={[v.pecas, v.status === 'cancelada' ? 'Cancelada' : v.saldo > 0 ? `Falta receber ${formatarDinheiro(v.saldo)}` : null, v.corrigida ? 'Corrigida' : null].filter(Boolean).join(' · ')}
                       lateral={<span className={v.status === 'cancelada' ? 'line-through' : ''}>{formatarDinheiro(v.total)}</span>} />

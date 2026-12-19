@@ -19,9 +19,9 @@ const caminhos = {
 
 export type NomeIcone = keyof typeof caminhos;
 
-export function Icone({ nome, tamanho = 24 }: { nome: NomeIcone; tamanho?: number }) {
+export function Icone({ nome, tamanho = 24, className }: { nome: NomeIcone; tamanho?: number; className?: string }) {
   return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>
       <path d={caminhos[nome]} />
     </svg>
   );

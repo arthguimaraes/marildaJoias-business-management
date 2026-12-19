@@ -56,7 +56,7 @@ export const MAIS: ItemMenu[] = [
 const RODAPE: ItemMenu[] = [{ para: '/ajustes', rotulo: 'Ajustes', icone: 'ajustes', tour: 'menu-ajustes' }];
 
 function classeLateral({ isActive }: { isActive: boolean }) {
-  return `flex min-h-13 items-center gap-3 rounded-canto px-4 font-semibold no-underline ${isActive ? 'bg-marca-suave text-marca-forte' : 'text-texto hover:bg-marca-suave'}`;
+  return `flex min-h-13 items-center gap-3 rounded-canto px-4 font-semibold no-underline ${isActive ? 'bg-marca-suave text-marca-forte border-l-4 border-marca' : 'text-texto hover:bg-marca-suave'}`;
 }
 function classeInferior({ isActive }: { isActive: boolean }) {
   return `flex min-h-16 min-w-16 flex-1 flex-col items-center justify-center gap-1 text-apoio font-semibold no-underline ${isActive ? 'text-marca-forte bg-marca-suave' : 'text-texto'}`;

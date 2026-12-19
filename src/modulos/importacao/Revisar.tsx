@@ -297,8 +297,8 @@ function PainelProntos({ tipo, linhas }: { tipo: TipoImportacao; linhas: LinhaIm
     <>
       <p className="m-0 text-texto-2">Estas linhas estão prontas para cadastrar.</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {visiveis.map((l) => (
-          <ItemDeLista key={l.numero} titulo={nomeDaLinha(l)} detalhe={resumoDaLinha(tipo, l) || undefined} lateral={`Linha ${String(l.numero)}`} />
+        {visiveis.map((l, i) => (
+          <ItemDeLista key={l.numero} titulo={nomeDaLinha(l)} detalhe={resumoDaLinha(tipo, l) || undefined} alternado={i % 2 === 1} lateral={`Linha ${String(l.numero)}`} />
         ))}
       </ul>
       {linhas.length > limite && (
