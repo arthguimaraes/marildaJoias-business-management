@@ -4,7 +4,7 @@
  * Quem digita um e-mail completo continua entrando com ele.
  */
 const USUARIOS: Readonly<Record<string, string>> = {
-  marildajoias: 'marildajoiasmp@gmail.com',
+  marildajoias: 'arthurgm90423@hotmail.com',
   admin: 'aguimaraesm@hotmail.com',
 };
 
