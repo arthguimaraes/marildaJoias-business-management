@@ -25,6 +25,7 @@ const Contexto = createContext<ContextoSessao | null>(null);
 function codigoDeLogin(e: AuthError | Error): string {
   const codigo = 'code' in e ? e.code : undefined;
   if (codigo === 'invalid_credentials' || codigo === 'user_not_found') return 'LOGIN_INVALIDO';
+  if (codigo === 'email_not_confirmed') return 'EMAIL_NAO_CONFIRMADO';
   if (codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit') return 'MUITAS_TENTATIVAS';
   if (e.name === 'AuthRetryableFetchError' || e instanceof TypeError) return 'SEM_CONEXAO';
   return codigoDoErro(e);
@@ -71,6 +72,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     entrar: async (email, senha) => {
       const { error } = await auth.signInWithPassword({ email, password: senha });
       if (error) throw new ErroApp(codigoDeLogin(error), error.message);
+      const perfil = await carregarPerfil();
+      if (!perfil) throw new ErroApp('SEM_PERFIL', 'Perfil não encontrado');
     },
     sair: async (todosAparelhos = false) => {
       const { error } = await auth.signOut({ scope: todosAparelhos ? 'global' : 'local' });

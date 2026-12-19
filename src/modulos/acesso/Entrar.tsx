@@ -16,7 +16,7 @@ export function Entrar() {
   const [senha, setSenha] = useState('');
   const [mostrar, setMostrar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [erros, setErros] = useState<{ email?: string; senha?: string; geral?: string }>({});
+  const [erros, setErros] = useState<{ email?: string; senha?: string; geral?: string; codigo?: string }>({});
 
   async function enviar(e: SyntheticEvent) {
     e.preventDefault();
@@ -35,7 +35,8 @@ export function Entrar() {
       await entrar(conta, senha);
       emailLembrado.guardar(usuarioLimpo);
     } catch (erro) {
-      setErros({ geral: mensagemDeErro(codigoDoErro(erro)) });
+      const codigo = codigoDoErro(erro);
+      setErros({ geral: mensagemDeErro(codigo), codigo });
       setOcupado(false);
     }
   }
@@ -46,7 +47,14 @@ export function Entrar() {
         <Marca tamanho="grande" centralizada />
         <h1 className="m-0 text-[1.3333rem] font-[650] sm:text-titulo">Entrar</h1>
         <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { void enviar(e); }}>
-          {erros.geral && <EstadoErro mensagem={erros.geral} />}
+          {erros.geral && (
+            <EstadoErro
+              mensagem={erros.geral}
+              {...(erros.codigo === 'SEM_CONEXAO' || erros.codigo === 'MUITAS_TENTATIVAS'
+                ? { aoTentarDeNovo: () => { setErros({}); } }
+                : {})}
+            />
+          )}
           <CampoTexto rotulo="Usuário" tour="entrar-usuario" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email} erro={erros.email}
             onChange={(e) => { setEmail(e.target.value); }} />
           <CampoTexto rotulo="Senha" tour="entrar-senha" type={mostrar ? 'text' : 'password'} autoComplete="current-password" value={senha} erro={erros.senha}
