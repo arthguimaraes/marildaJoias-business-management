@@ -97,6 +97,17 @@ body {
 /* Ícone dourado no item ativo do menu lateral. O NavLink mantém aria-current="page". */
 aside[aria-label="Menu"] [aria-current="page"] > svg { color: var(--color-ouro); }
 
+/* Filete dourado ao lado do título da página (5.3). */
+h1.fonte-marca::after {
+  content: '';
+  display: inline-block;
+  width: 3rem;
+  height: 1px;
+  background: var(--color-ouro);
+  margin-left: 1rem;
+  vertical-align: middle;
+}
+
 /* Movimento: só opacity e transform, até 150 ms, desligado com prefers-reduced-motion. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
