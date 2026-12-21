@@ -21,11 +21,18 @@ export interface LancamentoParaSalvar {
   fornecedor_id: string | null; observacoes: string | null;
 }
 
+/** A função do banco devolve uma tabela de uma linha: o PostgREST manda uma lista. */
+export function primeiraLinha<T>(dado: T | T[]): T {
+  const linha = Array.isArray(dado) ? dado[0] : dado;
+  if (!linha) throw new Error('RESUMO_VAZIO');
+  return linha;
+}
+
 /** Indicadores do período (7.8, 10.5). */
 export function useResumoFinanceiro(de: string, ate: string) {
   return useQuery({
     queryKey: ['resumo-financeiro', de, ate],
-    queryFn: ({ signal }) => rpc<ResumoFinanceiro>('resumo_financeiro', { p_de: de, p_ate: ate }, signal),
+    queryFn: async ({ signal }) => primeiraLinha(await rpc<ResumoFinanceiro | ResumoFinanceiro[]>('resumo_financeiro', { p_de: de, p_ate: ate }, signal)),
     enabled: !!de && !!ate,
   });
 }
