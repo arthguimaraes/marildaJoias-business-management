@@ -175,10 +175,10 @@ function Conteudo({ p }: { p: ProdutoDetalhe }) {
         )}
       </section>
 
-      <Confirmacao aberta={confirmar === 'excluir'} titulo={`Excluir "${p.nome}"?`} perigo
+      <Confirmacao aberta={confirmar === 'excluir'} titulo="Deseja excluir este produto?" perigo
         textoConfirmar="Excluir produto" textoVoltar="Não, manter o produto" ocupado={ocupado === 'excluir'}
         aoConfirmar={() => { void excluir(); }} aoVoltar={() => { setConfirmar(null); }}>
-        <p className="m-0">Ele nunca foi vendido nem ajustado, então sai de vez do sistema, junto com o estoque inicial.</p>
+        <p className="m-0 font-semibold">{p.nome}</p>
       </Confirmacao>
     </Pagina>
   );

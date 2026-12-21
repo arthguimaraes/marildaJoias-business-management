@@ -190,6 +190,14 @@ export function Motor({ tutorial, passoInicial, aoMudarPasso, aoFechar }: MotorP
         <div style={faixa({ inset: 0 })} />
       )}
 
+      {procurando && !telaInteira && (
+        <div role="status" data-tour="tutorial-procurando"
+          className="fixed bottom-4 left-1/2 z-[62] flex -translate-x-1/2 items-center gap-3 rounded-canto border border-linha bg-superficie p-3 shadow-lg">
+          <p className="m-0">Um momento, abrindo a tela…</p>
+          <Botao variante="discreto" tour="tutorial-sair-procurando" onClick={() => { setSair(true); }}>Sair do tutorial</Botao>
+        </div>
+      )}
+
       {!procurando && (
         <div ref={balao} role="dialog" aria-modal="false" aria-labelledby="tutorial-titulo" aria-describedby="tutorial-texto" tabIndex={-1}
           data-tour="tutorial-balao"
@@ -224,7 +232,7 @@ export function Motor({ tutorial, passoInicial, aoMudarPasso, aoFechar }: MotorP
               <>
                 {indice > 0 && <Botao variante="secundario" tour="tutorial-voltar" onClick={() => { irPara(indice - 1); }}>Voltar</Botao>}
                 <Botao tour="tutorial-avancar" disabled={passo.tipo === 'preencher' && !preenchido && !passo.opcional}
-                  onClick={avancar}>{ultimo ? 'Concluir' : 'Avançar'}</Botao>
+                  onClick={() => { if (passo.tipo === 'clicar' && alvoEl?.isConnected) alvoEl.click(); else avancar(); }}>{ultimo ? 'Concluir' : 'Avançar'}</Botao>
               </>
             )}
             {!aviso && <Botao variante="discreto" tour="tutorial-sair" onClick={() => { setSair(true); }}>Sair do tutorial</Botao>}

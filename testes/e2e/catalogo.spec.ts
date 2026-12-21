@@ -267,7 +267,7 @@ test.describe("produtos", () => {
     await page.goto(`/produtos/${novo.id}`);
     await page.getByRole("button", { name: "Excluir produto" }).click();
     await expect(
-      page.getByRole("dialog", { name: 'Excluir "Anel sem uso"?' }),
+      page.getByRole("dialog", { name: "Deseja excluir este produto?" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Não, manter o produto" }).click();
     await page.getByRole("button", { name: "Excluir produto" }).click();

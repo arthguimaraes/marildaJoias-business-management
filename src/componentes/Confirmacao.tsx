@@ -31,11 +31,11 @@ export function Confirmacao({ aberta, titulo, children, textoConfirmar, textoVol
       ref={ref}
       aria-labelledby={idTitulo}
       onCancel={(e) => { e.preventDefault(); if (!ocupado) aoVoltar(); }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-superficie p-6 text-texto shadow-xl sm:m-auto sm:h-auto sm:max-w-xl sm:rounded-canto"
+      className="m-auto h-auto w-[calc(100%-2rem)] max-w-md rounded-canto bg-superficie p-6 text-texto shadow-xl"
     >
-      <div className="flex h-full flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <h2 id={idTitulo} className="m-0 text-bloco font-semibold">{titulo}</h2>
-        <div className="flex-1">{children}</div>
+        <div>{children}</div>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Botao variante="secundario" tour={`${tour}-voltar`} onClick={aoVoltar} disabled={ocupado}>{textoVoltar}</Botao>
           <Botao variante={perigo ? 'perigo' : 'principal'} tour={`${tour}-confirmar`} onClick={aoConfirmar} ocupado={ocupado ?? false}>{textoConfirmar}</Botao>
